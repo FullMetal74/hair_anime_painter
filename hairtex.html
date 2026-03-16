@@ -3,882 +3,1209 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HairTex v2</title>
+<title>HairTex v2 — UV Hair Texture Painter</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --bg:#0c0c0f;--panel:#111116;--panel2:#16161d;--border:#222230;
-  --accent:#7c6aff;--accent2:#5a4fd4;--text:#e0e0f0;--text2:#888;
-  --red:#ff4f4f;--green:#4fff7c;--font-mono:'JetBrains Mono',monospace;
-  --font-ui:'Syne',sans-serif;
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0c0c0f; --panel: #111116; --panel2: #16161d; --panel3: #1c1c25;
+  --accent: #7c6aff; --accent2: #9d8fff; --text: #e8e6f0; --text2: #9994b0;
+  --text3: #5c5878; --border: #2a2840; --border2: #1e1d2b;
+  --danger: #ff4d6a; --success: #4dff9a; --warn: #ffb84d;
+  --font-mono: "JetBrains Mono", monospace; --font-ui: "Syne", sans-serif;
 }
-body{background:var(--bg);color:var(--text);font-family:var(--font-mono);font-size:12px;display:flex;flex-direction:column;height:100vh;overflow:hidden}
-#topbar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0}
-#topbar h1{font-family:var(--font-ui);font-size:15px;font-weight:700;color:var(--accent);margin-right:8px}
-.tb-btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:4px 10px;border-radius:4px;cursor:pointer;font-family:var(--font-mono);font-size:11px;transition:.15s}
-.tb-btn:hover{border-color:var(--accent);color:var(--accent)}
-.tb-sep{width:1px;height:20px;background:var(--border);margin:0 4px}
-#main{display:flex;flex:1;overflow:hidden}
-#sidebar{width:280px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
-#sidebar-scroll{flex:1;overflow-y:auto;overflow-x:hidden}
-#sidebar-scroll::-webkit-scrollbar{width:4px}
-#sidebar-scroll::-webkit-scrollbar-track{background:transparent}
-#sidebar-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
-.s-section{border-bottom:1px solid var(--border);padding:8px 10px}
-.s-title{font-family:var(--font-ui);font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
-.s-title button{background:none;border:1px solid var(--border);color:var(--accent);padding:1px 7px;border-radius:3px;cursor:pointer;font-size:11px}
-.s-title button:hover{background:var(--accent);color:#fff}
-.row{display:flex;align-items:center;gap:6px;margin-bottom:4px}
-.row label{color:var(--text2);min-width:70px;flex-shrink:0;font-size:11px}
-input[type=range]{flex:1;accent-color:var(--accent);height:14px}
-input[type=number],input[type=text]{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:2px 6px;border-radius:3px;font-family:var(--font-mono);font-size:11px;width:60px}
-input[type=number]:focus,input[type=text]:focus{outline:none;border-color:var(--accent)}
-input[type=color]{width:28px;height:20px;border:none;background:none;cursor:pointer;padding:0;border-radius:3px}
-select{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:2px 6px;border-radius:3px;font-family:var(--font-mono);font-size:11px;cursor:pointer}
-select:focus{outline:none;border-color:var(--accent)}
-button.small{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:2px 8px;border-radius:3px;cursor:pointer;font-size:11px;font-family:var(--font-mono)}
-button.small:hover{border-color:var(--accent);color:var(--accent)}
-button.icon-btn{background:none;border:none;color:var(--text2);cursor:pointer;padding:2px 4px;font-size:13px;border-radius:3px;line-height:1}
-button.icon-btn:hover{color:var(--text);background:var(--border)}
-button.icon-btn.active{color:var(--accent)}
-/* Layers panel */
-#layers-list{display:flex;flex-direction:column;gap:2px;margin-bottom:4px;min-height:20px}
-.layer-row{display:flex;align-items:center;gap:4px;padding:4px 6px;border-radius:4px;border:1px solid transparent;cursor:pointer;background:var(--panel2);transition:.1s;user-select:none}
-.layer-row:hover{border-color:var(--border)}
-.layer-row.selected{border-color:var(--accent);background:#1a1830}
-.layer-row.dragging{opacity:.5}
-.layer-name{flex:1;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.layer-name input{background:transparent;border:none;color:var(--text);font-family:var(--font-mono);font-size:11px;width:100%;outline:none;border-bottom:1px solid var(--accent)}
-.layer-meta{font-size:10px;color:var(--text2)}
-/* Effect panel */
-#effect-panel{padding:8px 10px;border-bottom:1px solid var(--border)}
-/* Color Ramp */
-.ramp-wrap{margin:4px 0}
-.ramp-interp{display:flex;align-items:center;gap:6px;margin-bottom:4px}
-.ramp-bar-wrap{position:relative;height:28px;margin-bottom:18px}
-.ramp-bar{width:100%;height:20px;border-radius:3px;border:1px solid var(--border);cursor:crosshair;display:block}
-.ramp-handles{position:absolute;top:20px;left:0;right:0;height:16px;pointer-events:none}
-.ramp-handle{position:absolute;transform:translateX(-50%);width:14px;height:14px;cursor:ew-resize;pointer-events:all}
-.ramp-handle svg{display:block}
-.ramp-handle.selected svg polygon{fill:var(--accent);stroke:#fff}
-.ramp-stop-edit{display:flex;align-items:center;gap:6px;margin-top:2px}
-/* Island list */
-#island-list{display:flex;flex-direction:column;gap:2px;max-height:120px;overflow-y:auto}
-.island-item{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:3px;cursor:pointer;font-size:11px}
-.island-item:hover{background:var(--panel2)}
-.island-item.selected{background:#1a1830}
-.island-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
-/* Canvas area */
-#canvas-area{flex:1;position:relative;overflow:hidden;background:#070709;display:flex;align-items:center;justify-content:center}
-#canvas-wrap{position:absolute;transform-origin:0 0}
-#main-canvas{display:block;image-rendering:pixelated}
-#overlay-canvas{position:absolute;top:0;left:0;pointer-events:none;image-rendering:pixelated}
-/* Zoom bar */
-#zoom-bar{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;background:rgba(17,17,22,.9);border:1px solid var(--border);border-radius:6px;padding:3px 8px}
-#zoom-bar button{background:none;border:none;color:var(--text2);cursor:pointer;padding:1px 5px;font-size:13px;border-radius:3px}
-#zoom-bar button:hover{color:var(--accent)}
-#zoom-input{width:48px;background:transparent;border:none;color:var(--text);text-align:center;font-family:var(--font-mono);font-size:11px}
-#zoom-input:focus{outline:none;border-bottom:1px solid var(--accent)}
-/* Status bar */
-#statusbar{height:22px;background:var(--panel);border-top:1px solid var(--border);display:flex;align-items:center;gap:16px;padding:0 12px;font-size:10px;color:var(--text2);flex-shrink:0}
-#statusbar span{white-space:nowrap}
-/* Modals / popups */
-.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:100}
-.modal{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:16px;min-width:240px;box-shadow:0 8px 32px rgba(0,0,0,.6)}
-.modal h2{font-family:var(--font-ui);font-size:14px;margin-bottom:12px;color:var(--accent)}
-.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
-.btn-primary{background:var(--accent);border:none;color:#fff;padding:5px 14px;border-radius:4px;cursor:pointer;font-family:var(--font-mono);font-size:11px}
-.btn-primary:hover{background:var(--accent2)}
-.btn-cancel{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:5px 14px;border-radius:4px;cursor:pointer;font-family:var(--font-mono);font-size:11px}
-/* Checkerboard bg for transparent areas */
-#canvas-area::before{content:'';position:absolute;inset:0;background-image:linear-gradient(45deg,#1a1a1a 25%,transparent 25%),linear-gradient(-45deg,#1a1a1a 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1a1a1a 75%),linear-gradient(-45deg,transparent 75%,#1a1a1a 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;z-index:0}
-#canvas-wrap{z-index:1}
-/* Drop overlay */
-#drop-overlay{position:absolute;inset:0;background:rgba(124,106,255,.15);border:3px dashed var(--accent);display:none;align-items:center;justify-content:center;z-index:10;font-family:var(--font-ui);font-size:18px;color:var(--accent)}
-/* Before/after indicator */
-#before-indicator{display:none;position:absolute;top:8px;left:50%;transform:translateX(-50%);background:rgba(255,100,100,.3);border:1px solid #ff6464;padding:2px 12px;border-radius:4px;font-size:11px;color:#ff9999;z-index:5}
-/* Noise panel specifics */
-.two-col{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-/* Slider value display */
-.sv{color:var(--text);min-width:32px;text-align:right;font-size:11px}
-/* Island mask toggles */
-#island-mask-list{display:flex;flex-direction:column;gap:2px;max-height:80px;overflow-y:auto;margin-top:4px}
-.imask-item{display:flex;align-items:center;gap:4px;font-size:11px;padding:1px 2px}
-/* Layer reorder buttons */
-.layer-order-btns{display:flex;gap:2px;margin-top:2px}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font-mono);font-size:12px;}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--panel);}
+::-webkit-scrollbar-thumb{background:#4a4670;border-radius:3px;}
+#app{display:flex;width:100%;height:100%;}
+#sidebar{width:300px;min-width:300px;background:var(--panel);display:flex;flex-direction:column;border-right:1px solid var(--border);overflow:hidden;}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;}
+#sidebar-scroll{flex:1;overflow-y:auto;overflow-x:hidden;}
+.sb-section{border-bottom:1px solid var(--border2);}
+.sb-header{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--panel2);cursor:pointer;user-select:none;}
+.sb-header h3{font-family:var(--font-ui);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);}
+.sb-actions{display:flex;gap:4px;}
+.sb-body{padding:8px;}
+.sb-body.collapsed{display:none;}
+.btn{background:var(--panel3);border:1px solid var(--border);color:var(--text2);padding:4px 8px;border-radius:4px;cursor:pointer;font-family:var(--font-mono);font-size:11px;transition:all .15s;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+.btn:hover{background:var(--border);color:var(--text);}
+.btn.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+.btn.btn-primary:hover{background:var(--accent2);}
+.btn.btn-sm{padding:2px 6px;font-size:10px;}
+.btn.btn-icon{padding:3px 5px;min-width:24px;justify-content:center;font-size:13px;}
+.btn.active,.btn.btn-active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.btn.btn-danger{background:#2a1520;border-color:var(--danger);color:var(--danger);}
+.btn.btn-danger:hover{background:var(--danger);color:#fff;}
+label{color:var(--text2);font-size:11px;display:flex;align-items:center;gap:6px;}
+input[type=range]{-webkit-appearance:none;height:4px;background:var(--border);border-radius:2px;outline:none;cursor:pointer;flex:1;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:var(--accent);border-radius:50%;cursor:pointer;}
+input[type=number],input[type=text]{background:var(--panel3);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:4px;font-family:var(--font-mono);font-size:11px;width:100%;outline:none;}
+input[type=number]:focus,input[type=text]:focus{border-color:var(--accent);}
+input[type=color]{-webkit-appearance:none;width:28px;height:20px;border:1px solid var(--border);border-radius:3px;cursor:pointer;background:none;padding:0;}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0;}
+input[type=color]::-webkit-color-swatch{border:none;border-radius:2px;}
+select{background:var(--panel3);border:1px solid var(--border);color:var(--text);padding:3px 6px;border-radius:4px;font-family:var(--font-mono);font-size:11px;outline:none;cursor:pointer;}
+select:focus{border-color:var(--accent);}
+input[type=checkbox]{accent-color:var(--accent);width:13px;height:13px;cursor:pointer;}
+.row{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.row label{min-width:80px;flex-shrink:0;}
+.row.end{justify-content:flex-end;}
+.row.between{justify-content:space-between;}
+.col{display:flex;flex-direction:column;gap:5px;}
+.val-d{min-width:38px;text-align:right;color:var(--text);font-size:11px;}
+#toolbar{display:flex;align-items:center;gap:5px;padding:5px 8px;background:var(--panel);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.tb-sep{width:1px;height:20px;background:var(--border);margin:0 2px;}
+#zoombar{display:flex;align-items:center;gap:5px;padding:3px 8px;background:var(--panel2);border-bottom:1px solid var(--border2);font-size:11px;color:var(--text2);}
+#zoom-input{width:54px;text-align:center;}
+#canvas-wrap{flex:1;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 50%,#0e0e14 0%,#07070a 100%);}
+#canvas-container{position:absolute;top:0;left:0;transform-origin:0 0;}
+#main-canvas{display:block;image-rendering:pixelated;}
+#overlay-canvas{position:absolute;top:0;left:0;pointer-events:none;image-rendering:pixelated;}
+#statusbar{display:flex;align-items:center;gap:10px;padding:3px 10px;background:var(--panel);border-top:1px solid var(--border);font-size:10px;color:var(--text3);min-height:22px;}
+.s-item{display:flex;align-items:center;gap:4px;}
+.s-accent{color:var(--accent);}
+.s-sep{width:1px;height:14px;background:var(--border);}
+.s-warn{color:var(--warn);font-weight:600;}
+#dropzone{position:absolute;inset:0;display:none;background:rgba(124,106,255,.1);border:2px dashed var(--accent);z-index:100;align-items:center;justify-content:center;flex-direction:column;gap:8px;pointer-events:none;}
+#dropzone.active{display:flex;}
+#dropzone span{font-size:16px;color:var(--accent);font-family:var(--font-ui);font-weight:600;}
+#welcome{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:10;}
+#welcome.hidden{display:none;}
+.welcome-box{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:32px 44px;text-align:center;}
+.welcome-box h2{font-family:var(--font-ui);font-size:24px;font-weight:700;color:var(--accent);margin-bottom:8px;}
+.welcome-box p{color:var(--text2);font-size:12px;margin-bottom:20px;line-height:1.7;max-width:320px;}
+#island-list{display:flex;flex-direction:column;gap:2px;max-height:200px;overflow-y:auto;}
+.island-item{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:4px;cursor:pointer;border:1px solid transparent;transition:background .1s;}
+.island-item:hover{background:var(--panel3);}
+.island-item.selected{border-color:var(--accent);background:rgba(124,106,255,.1);}
+.island-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+.island-label{flex:1;font-size:11px;color:var(--text2);}
+.island-count{font-size:10px;color:var(--text3);}
+#layer-list{display:flex;flex-direction:column;gap:3px;min-height:40px;}
+.layer-row{border:1px solid var(--border2);border-radius:5px;background:var(--panel3);cursor:pointer;transition:border-color .1s;user-select:none;}
+.layer-row:hover{border-color:var(--text3);}
+.layer-row.active{border-color:var(--accent);background:rgba(124,106,255,.07);}
+.layer-row.drag-ghost{opacity:.4;}
+.layer-main{display:flex;align-items:center;gap:5px;padding:5px 6px;}
+.layer-vis,.layer-lock{background:none;border:none;cursor:pointer;font-size:13px;color:var(--text3);padding:0 2px;line-height:1;}
+.layer-vis:hover,.layer-lock:hover{color:var(--text);}
+.layer-name{flex:1;font-size:11px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.layer-del{background:none;border:none;cursor:pointer;font-size:12px;color:var(--text3);padding:0 2px;line-height:1;}
+.layer-del:hover{color:var(--danger);}
+.layer-sub{padding:0 8px 6px 26px;display:flex;flex-direction:column;gap:3px;}
+.layer-blend-row{display:flex;align-items:center;gap:4px;}
+.layer-blend-row select{flex:1;}
+.badge{background:var(--panel2);padding:1px 5px;border-radius:10px;color:var(--text2);font-size:10px;border:1px solid var(--border2);}
+.color-ramp-editor{display:flex;flex-direction:column;gap:5px;}
+.ramp-bar{width:100%;height:22px;border-radius:3px;border:1px solid var(--border);cursor:crosshair;display:block;}
+.ramp-handles-row{position:relative;height:18px;margin-top:2px;}
+.ramp-handle{position:absolute;width:12px;height:12px;transform:translateX(-50%) rotate(45deg);cursor:grab;border:2px solid #888;background:#fff;top:2px;}
+.ramp-handle.sel{border-color:var(--accent);z-index:2;}
+.ramp-handle:hover{border-color:var(--text);}
+.ramp-stop-row{display:flex;align-items:center;gap:6px;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;display:flex;align-items:center;justify-content:center;}
+.modal-overlay.hidden{display:none;}
+.modal-box{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:20px;min-width:300px;max-width:500px;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.8);}
+.modal-box h3{font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--text);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border2);}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;padding-top:12px;border-top:1px solid var(--border2);}
+.popup-menu{position:fixed;background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:4px;z-index:600;min-width:180px;box-shadow:0 8px 24px rgba(0,0,0,.7);}
+.popup-menu.hidden{display:none;}
+.popup-item{padding:6px 10px;cursor:pointer;border-radius:4px;font-size:11px;color:var(--text2);display:flex;align-items:center;gap:8px;}
+.popup-item:hover{background:var(--panel3);color:var(--text);}
+.popup-sep{height:1px;background:var(--border2);margin:3px 0;}
+.popup-label{padding:3px 10px;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;}
+.island-mask-wrap{background:var(--panel2);border:1px solid var(--border2);border-radius:4px;padding:5px;max-height:100px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;}
+.island-mask-item{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--text2);padding:2px 3px;border-radius:3px;cursor:pointer;}
+.island-mask-item:hover{background:var(--panel3);}
+.effect-title{font-family:var(--font-ui);font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid var(--border2);}
+.section-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin:6px 0 3px;}
+.sep{height:1px;background:var(--border2);margin:5px 0;}
+.before-badge{background:var(--warn);color:#000;padding:1px 7px;border-radius:10px;font-weight:600;font-size:10px;}
+.sb-logo{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--panel2);border-bottom:1px solid var(--border);}
+.sb-logo-title{font-family:var(--font-ui);font-size:16px;font-weight:700;color:var(--accent);}
+.sb-logo-sub{font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;}
+.n-row{display:flex;align-items:center;gap:4px;margin-bottom:4px;}
+.n-row label{min-width:76px;flex-shrink:0;}
+.n-row input[type=range]{flex:1;}
+.n-row .val-d{min-width:38px;text-align:right;color:var(--text);font-size:11px;}
+.kbd{display:inline-block;background:var(--panel3);border:1px solid var(--border);border-radius:3px;padding:1px 5px;font-size:10px;color:var(--text2);}
+.shortcut-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px;}
+.shortcut-row{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--text2);padding:2px 0;}
+.di-line{height:2px;background:var(--accent);border-radius:1px;display:none;margin:1px 4px;}
+.di-line.show{display:block;}
+.effect-panel-wrap{padding:6px;}
+.pct-input{width:48px;text-align:center;}
+.layer-actions-bar{display:flex;gap:4px;padding:6px 0 0;justify-content:flex-end;}
+.overlay-controls{border:1px solid var(--border2);border-radius:4px;padding:6px;background:var(--panel2);}
 </style>
-</head>
 <body>
-<div id="topbar">
-  <h1>HairTex</h1>
-  <button class="tb-btn" id="btn-load">📂 Open Image</button>
-  <div class="tb-sep"></div>
-  <button class="tb-btn" id="btn-undo">↩ Undo</button>
-  <button class="tb-btn" id="btn-redo">↪ Redo</button>
-  <button class="tb-btn" id="btn-reset">⟳ Reset</button>
-  <div class="tb-sep"></div>
-  <button class="tb-btn" id="btn-save-config">💾 Save Config</button>
-  <button class="tb-btn" id="btn-load-config">📂 Load Config</button>
-  <select id="presets-select" style="margin-left:2px">
-    <option value="">Presets ▾</option>
-    <option value="warm">Warm Highlights</option>
-    <option value="cel">Cel Shaded</option>
-    <option value="edge">Edge Detail</option>
-    <option value="bluebk">Grayscale to Blue-Black</option>
-  </select>
-  <div class="tb-sep"></div>
-  <button class="tb-btn" id="btn-export">↓ Export</button>
-  <button class="tb-btn" id="btn-qsave">💾 Quick Save</button>
-</div>
-<div id="main">
+<div id="app">
+  <!-- SIDEBAR -->
   <div id="sidebar">
+    <div class="sb-logo">
+      <div>
+        <div class="sb-logo-title">HairTex</div>
+        <div class="sb-logo-sub">v2 · UV Painter</div>
+      </div>
+    </div>
     <div id="sidebar-scroll">
-      <!-- Image / Island detection -->
-      <div class="s-section" id="sec-islands">
-        <div class="s-title">Islands
-          <div style="display:flex;gap:4px">
-            <button id="btn-detect">Detect</button>
-            <button id="btn-selall">All</button>
-            <button id="btn-selnone">None</button>
+      <!-- IMAGE SECTION -->
+      <div class="sb-section">
+        <div class="sb-header" onclick="toggleSection('s-image')">
+          <h3>Image</h3>
+          <div class="sb-actions">
+            <span id="s-image-arrow" style="color:var(--text3);font-size:10px;">▼</span>
           </div>
         </div>
-        <div class="row"><label>Threshold</label><input type="range" id="sl-thresh" min="1" max="254" value="10"><span class="sv" id="v-thresh">10</span></div>
-        <div class="row"><label>Min size</label><input type="range" id="sl-minsize" min="1" max="2000" value="50"><span class="sv" id="v-minsize">50</span></div>
-        <div class="row"><label>Connectivity</label>
-          <select id="sel-conn"><option value="4">4-way</option><option value="8" selected>8-way</option></select>
-        </div>
-        <div id="island-list"></div>
-      </div>
-      <!-- Layers -->
-      <div class="s-section">
-        <div class="s-title">Layers
-          <button id="btn-add-layer">+ Add</button>
-        </div>
-        <div id="layers-list"></div>
-        <div class="layer-order-btns">
-          <button class="small" id="btn-layer-up">▲ Up</button>
-          <button class="small" id="btn-layer-down">▼ Down</button>
-          <button class="small" id="btn-layer-dupe">Dupe</button>
+        <div class="sb-body" id="s-image">
+          <div class="row">
+            <button class="btn btn-primary" onclick="triggerLoadImage()">📂 Load Image</button>
+            <input type="file" id="file-input" accept="image/*" style="display:none" onchange="loadImageFile(this.files[0])">
+            <button class="btn" onclick="resetToOriginal()" title="Reset to original">↩ Reset</button>
+          </div>
         </div>
       </div>
-      <!-- Layer settings (shown when a layer is selected) -->
-      <div class="s-section" id="sec-layer-settings" style="display:none">
-        <div class="s-title">Layer Settings</div>
-        <div class="row"><label>Opacity</label><input type="range" id="sl-opacity" min="0" max="100" value="100"><span class="sv" id="v-opacity">100%</span></div>
-        <div class="row"><label>Blend</label>
-          <select id="sel-blend">
-            <option value="replace">Replace</option>
-            <option value="multiply">Multiply</option>
-            <option value="screen">Screen</option>
-            <option value="overlay">Overlay</option>
-            <option value="add">Add</option>
-            <option value="soft">Soft Tint</option>
-            <option value="burn">Color Burn</option>
-            <option value="dodge">Color Dodge</option>
-            <option value="color">Color</option>
-            <option value="luminosity">Luminosity</option>
-          </select>
-        </div>
-        <div class="row"><label>Islands</label>
-          <label style="display:flex;align-items:center;gap:4px;cursor:pointer">
-            <input type="checkbox" id="chk-all-islands" checked> All
-          </label>
-        </div>
-        <div id="island-mask-list"></div>
-      </div>
-      <!-- Effect panel (injected dynamically) -->
-      <div class="s-section" id="effect-panel">
-        <div class="s-title">Effect</div>
-        <div id="effect-controls"><em style="color:var(--text2)">Select a layer</em></div>
-      </div>
-    </div>
-  </div>
-  <!-- Canvas area -->
-  <div id="canvas-area">
-    <div id="drop-overlay">Drop image here</div>
-    <div id="before-indicator">[ BEFORE ]</div>
-    <div id="canvas-wrap">
-      <canvas id="main-canvas" width="512" height="512"></canvas>
-      <canvas id="overlay-canvas" width="512" height="512"></canvas>
-    </div>
-    <div id="zoom-bar">
-      <button id="btn-z025">0.25×</button>
-      <button id="btn-z05">0.5×</button>
-      <button id="btn-z1">1×</button>
-      <button id="btn-z2">2×</button>
-      <button id="btn-z4">4×</button>
-      <button id="btn-zfit">Fit</button>
-      <input id="zoom-input" value="100%">
-    </div>
-  </div>
-</div>
-<div id="statusbar">
-  <span id="st-coords">x:— y:—</span>
-  <span id="st-zoom">100%</span>
-  <span id="st-islands">No islands</span>
-  <span id="st-layers">0 layers</span>
-  <span id="st-save"></span>
-  <span id="st-msg"></span>
-</div>
-<script>
-// ============================================================
-// §A  Constants
-// ============================================================
-const BLEND_MODES = ['replace','multiply','screen','overlay','add','soft','burn','dodge','color','luminosity'];
-const EFFECT_TYPES = ['gradient','gradient_map','border','noise','blur','hsl','overlay_img'];
-const GRADIENT_TYPES = ['top-bot','bot-top','left-right','right-left','radial-out','radial-in',
-  'mirror-h','mirror-v','diag-tl','diag-tr','spot','angle'];
-const UNDO_MAX = 30;
 
-// ============================================================
-// §B  State
-// ============================================================
-let canvas, ctx, overlayCanvas, overlayCtx;
-let origData = null;       // Uint8ClampedArray, never mutated
-let workData = null;       // ImageData shown on canvas
-let imgW = 0, imgH = 0;
-let islands = [];          // [{id, pixels: Set<idx>, color, selected}]
-let layers = [];           // layer objects
-let activeLayerIdx = -1;
+      <!-- ISLANDS SECTION -->
+      <div class="sb-section">
+        <div class="sb-header" onclick="toggleSection('s-islands')">
+          <h3>Islands</h3>
+          <div class="sb-actions">
+            <button class="btn btn-sm" onclick="event.stopPropagation();detectIslands()">⚡ Detect</button>
+            <span id="s-islands-arrow" style="color:var(--text3);font-size:10px;">▼</span>
+          </div>
+        </div>
+        <div class="sb-body" id="s-islands">
+          <div class="n-row">
+            <label>Threshold</label>
+            <input type="range" id="isl-thresh" min="1" max="254" value="10" oninput="updateIslandParam('thresh',this.value)">
+            <span class="val-d" id="v-isl-thresh">10</span>
+          </div>
+          <div class="n-row">
+            <label>Min Size</label>
+            <input type="range" id="isl-minsize" min="1" max="5000" value="100" oninput="updateIslandParam('minSize',this.value)">
+            <span class="val-d" id="v-isl-minsize">100</span>
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <label><input type="checkbox" id="isl-8way" onchange="updateIslandParam('conn',this.checked?8:4)"> 8-way connectivity</label>
+          </div>
+          <div class="row between">
+            <span id="island-count-label" style="color:var(--text3);font-size:11px;">No islands detected</span>
+            <div class="sb-actions">
+              <button class="btn btn-sm" onclick="selectAllIslands()">All</button>
+              <button class="btn btn-sm" onclick="deselectAllIslands()">None</button>
+            </div>
+          </div>
+          <div id="island-list"></div>
+        </div>
+      </div>
+
+      <!-- LAYERS SECTION -->
+      <div class="sb-section">
+        <div class="sb-header" onclick="toggleSection('s-layers')">
+          <h3>Layers</h3>
+          <div class="sb-actions">
+            <button class="btn btn-sm btn-primary" onclick="event.stopPropagation();showAddLayerPopup(event)">+ Add</button>
+            <span id="s-layers-arrow" style="color:var(--text3);font-size:10px;">▼</span>
+          </div>
+        </div>
+        <div class="sb-body" id="s-layers">
+          <div id="layer-list"></div>
+          <div class="layer-actions-bar">
+            <button class="btn btn-sm" onclick="moveLayerUp()" title="Move Up">▲</button>
+            <button class="btn btn-sm" onclick="moveLayerDown()" title="Move Down">▼</button>
+            <button class="btn btn-sm" onclick="duplicateLayer()" title="Duplicate">⧉</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- EFFECT PANEL -->
+      <div class="sb-section">
+        <div class="sb-header" onclick="toggleSection('s-effect')">
+          <h3>Effect Settings</h3>
+          <span id="s-effect-arrow" style="color:var(--text3);font-size:10px;">▼</span>
+        </div>
+        <div class="sb-body" id="s-effect">
+          <div id="effect-panel">
+            <div style="color:var(--text3);font-size:11px;text-align:center;padding:12px 0;">Select a layer to edit its effect</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ISLAND MASK SECTION (per layer) -->
+      <div class="sb-section" id="s-mask-section" style="display:none;">
+        <div class="sb-header" onclick="toggleSection('s-mask')">
+          <h3>Island Mask</h3>
+          <span id="s-mask-arrow" style="color:var(--text3);font-size:10px;">▼</span>
+        </div>
+        <div class="sb-body" id="s-mask">
+          <div class="row">
+            <label><input type="checkbox" id="mask-all-islands" onchange="toggleAllIslandMask(this.checked)"> All Islands</label>
+          </div>
+          <div class="island-mask-wrap" id="island-mask-list"></div>
+        </div>
+      </div>
+
+      <!-- CONFIG SECTION -->
+      <div class="sb-section">
+        <div class="sb-header" onclick="toggleSection('s-config')">
+          <h3>Config & Export</h3>
+          <span id="s-config-arrow" style="color:var(--text3);font-size:10px;">▼</span>
+        </div>
+        <div class="sb-body" id="s-config">
+          <div class="row" style="flex-wrap:wrap;gap:4px;">
+            <button class="btn btn-sm" onclick="saveConfig()">💾 Save Config</button>
+            <button class="btn btn-sm" onclick="loadConfig()">📂 Load Config</button>
+            <button class="btn btn-sm" onclick="showPresetsPopup(event)">⚡ Presets ▾</button>
+          </div>
+          <div class="row" style="flex-wrap:wrap;gap:4px;margin-top:4px;">
+            <button class="btn btn-sm btn-primary" onclick="quickSave()">💾 Quick Save (Ctrl+S)</button>
+            <button class="btn btn-sm" onclick="showExportModal()">↓ Export PNG</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHORTCUTS -->
+      <div class="sb-section">
+        <div class="sb-header" onclick="toggleSection('s-shortcuts')">
+          <h3>Shortcuts</h3>
+          <span id="s-shortcuts-arrow" style="color:var(--text3);font-size:10px;">▼</span>
+        </div>
+        <div class="sb-body collapsed" id="s-shortcuts">
+          <div class="shortcut-grid">
+            <div class="shortcut-row"><span class="kbd">Z</span> Undo</div>
+            <div class="shortcut-row"><span class="kbd">Shift+Z</span> Redo</div>
+            <div class="shortcut-row"><span class="kbd">Ctrl+S</span> Quick Save</div>
+            <div class="shortcut-row"><span class="kbd">Ctrl+Shift+S</span> Export</div>
+            <div class="shortcut-row"><span class="kbd">A</span> Select All Islands</div>
+            <div class="shortcut-row"><span class="kbd">D</span> Deselect All</div>
+            <div class="shortcut-row"><span class="kbd">[</span> Zoom Out</div>
+            <div class="shortcut-row"><span class="kbd">]</span> Zoom In</div>
+            <div class="shortcut-row"><span class="kbd">F</span> Fit to Window</div>
+            <div class="shortcut-row"><span class="kbd">Tab</span> Next Layer</div>
+            <div class="shortcut-row"><span class="kbd">V</span> Before/After</div>
+            <div class="shortcut-row"><span class="kbd">H</span> Toggle Overlay</div>
+            <div class="shortcut-row"><span class="kbd">Space+Drag</span> Pan</div>
+            <div class="shortcut-row"><span class="kbd">1-9</span> Select Layer</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /sidebar -->
+
+  <!-- MAIN AREA -->
+  <div id="main">
+    <!-- Toolbar -->
+    <div id="toolbar">
+      <button class="btn btn-sm" onclick="triggerLoadImage()">📂 Open</button>
+      <div class="tb-sep"></div>
+      <button class="btn btn-sm" onclick="undoAction()" title="Undo (Z)">↩ Undo</button>
+      <button class="btn btn-sm" onclick="redoAction()" title="Redo (Shift+Z)">↪ Redo</button>
+      <div class="tb-sep"></div>
+      <button class="btn btn-sm" id="btn-overlay" onclick="toggleOverlay()" title="Toggle island outlines (H)">⬡ Outlines</button>
+      <button class="btn btn-sm" id="btn-before" onclick="toggleBeforeAfter()" title="Before/After (V)">◑ Before/After</button>
+      <div class="tb-sep"></div>
+      <button class="btn btn-sm" onclick="quickSave()" title="Quick Save (Ctrl+S)">💾 Save</button>
+      <button class="btn btn-sm" onclick="showExportModal()">↓ Export</button>
+    </div>
+
+    <!-- Zoom bar -->
+    <div id="zoombar">
+      <span style="color:var(--text3)">Zoom:</span>
+      <button class="btn btn-sm" onclick="setZoom(0.25)">25%</button>
+      <button class="btn btn-sm" onclick="setZoom(0.5)">50%</button>
+      <button class="btn btn-sm" onclick="setZoom(1)">100%</button>
+      <button class="btn btn-sm" onclick="setZoom(2)">200%</button>
+      <button class="btn btn-sm" onclick="setZoom(4)">400%</button>
+      <button class="btn btn-sm" onclick="fitToWindow()">Fit</button>
+      <div class="tb-sep"></div>
+      <input type="number" id="zoom-input" class="pct-input" value="100" min="10" max="1600" step="1" onchange="setZoomFromInput(this.value)" title="Zoom %">
+      <span style="color:var(--text3)">%</span>
+    </div>
+
+    <!-- Canvas area -->
+    <div id="canvas-wrap"
+      ondragover="event.preventDefault();document.getElementById('dropzone').classList.add('active')"
+      ondragleave="document.getElementById('dropzone').classList.remove('active')"
+      ondrop="handleDrop(event)">
+      <div id="canvas-container">
+        <canvas id="main-canvas" width="512" height="512"></canvas>
+        <canvas id="overlay-canvas" width="512" height="512"></canvas>
+      </div>
+      <div id="dropzone">
+        <span>Drop image here</span>
+        <div style="color:var(--text2);font-size:12px;">PNG, JPG, WebP supported</div>
+      </div>
+      <div id="welcome">
+        <div class="welcome-box">
+          <h2>HairTex v2</h2>
+          <p>Load a UV hair texture to get started.<br>Detect islands, add effect layers, and paint procedural hair details.</p>
+          <button class="btn btn-primary" onclick="triggerLoadImage()">📂 Load Image</button>
+          <div style="margin-top:12px;color:var(--text3);font-size:11px;">or drag & drop an image onto the canvas</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status bar -->
+    <div id="statusbar">
+      <div class="s-item">
+        <span id="s-coords" style="min-width:110px;">—</span>
+      </div>
+      <div class="s-sep"></div>
+      <div class="s-item s-accent">
+        <span id="s-zoom">100%</span>
+      </div>
+      <div class="s-sep"></div>
+      <div class="s-item">
+        <span id="s-size">No image</span>
+      </div>
+      <div class="s-sep"></div>
+      <div class="s-item">
+        <span id="s-islands-count">—</span>
+      </div>
+      <div class="s-sep"></div>
+      <div class="s-item">
+        <span id="s-layers-count">0 layers</span>
+      </div>
+      <div class="s-sep"></div>
+      <div class="s-item">
+        <span id="s-save" style="color:var(--text3);">Not saved</span>
+      </div>
+      <div class="s-sep"></div>
+      <div class="s-item" id="s-before-wrap" style="display:none;">
+        <span class="before-badge">◑ BEFORE</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div id="export-modal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <h3>Export PNG</h3>
+    <div class="col">
+      <label><input type="radio" name="exp-mode" value="current" checked> Current view (with zoom/pan)</label>
+      <label><input type="radio" name="exp-mode" value="full"> Original size + layers</label>
+      <label><input type="radio" name="exp-mode" value="mask"> Layer mask only</label>
+    </div>
+    <div class="sep"></div>
+    <div class="col">
+      <label><input type="checkbox" id="exp-overlay"> Include island overlay</label>
+      <label><input type="checkbox" id="exp-flat-alpha" checked> Flatten alpha (white bg)</label>
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="hideExportModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="doExport()">Export</button>
+    </div>
+  </div>
+</div>
+
+<div id="add-layer-popup" class="popup-menu hidden">
+  <div class="popup-label">Choose Effect Type</div>
+  <div class="popup-item" onclick="addLayer('gradient')">🎨 Gradient</div>
+  <div class="popup-item" onclick="addLayer('gradient_map')">🌈 Gradient Map</div>
+  <div class="popup-item" onclick="addLayer('border')">⬡ Border</div>
+  <div class="popup-item" onclick="addLayer('noise')">〰️ Noise</div>
+  <div class="popup-item" onclick="addLayer('blur')">💫 Blur / Feather</div>
+  <div class="popup-item" onclick="addLayer('hsl')">🎭 HSL Adjust</div>
+  <div class="popup-item" onclick="addLayer('overlay_img')">🖼️ Overlay Image</div>
+</div>
+
+<div id="presets-popup" class="popup-menu hidden">
+  <div class="popup-label">Built-in Presets</div>
+  <div class="popup-item" onclick="applyPreset('warm_highlights')">🔥 Warm Highlights</div>
+  <div class="popup-item" onclick="applyPreset('cel_shaded')">✏️ Cel Shaded</div>
+  <div class="popup-item" onclick="applyPreset('edge_detail')">⬡ Edge Detail</div>
+  <div class="popup-item" onclick="applyPreset('blue_black')">💙 Grayscale to Blue-Black</div>
+</div>
+
+<div id="ctx-menu" class="popup-menu hidden"></div>
+<script>
+'use strict';
+// §A Constants
+const ZOOM_MIN = 0.1, ZOOM_MAX = 16, ZOOM_STEP = 0.25;
+const UNDO_MAX = 30;
+const BLEND_MODES = ['replace','multiply','screen','overlay','add','soft','burn','dodge','color','luminosity'];
+const BLEND_LABELS = ['Replace','Multiply','Screen','Overlay','Add','Soft Tint','Color Burn','Color Dodge','Color (HSL)','Luminosity'];
+const EFFECT_TYPES = ['gradient','gradient_map','border','noise','blur','hsl','overlay_img'];
+const EFFECT_LABELS = ['Gradient','Gradient Map','Border','Noise','Blur/Feather','HSL Adjust','Overlay Image'];
+const GRAD_TYPES = ['top-bot','bot-top','left-right','right-left','radial-out','radial-in','mirror-h','mirror-v','diag-tlbr','diag-trbl','spot','angle'];
+const GRAD_LABELS = ['Top→Bottom','Bottom→Top','Left→Right','Right→Left','Radial Out','Radial In','Mirror H','Mirror V','Diagonal TL→BR','Diagonal TR→BL','Spot Highlight','Angle'];
+const ISLAND_COLORS = [
+  '#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#ff6b9d','#c77dff',
+  '#ff9f43','#00d2d3','#54a0ff','#ff6348','#2ed573','#eccc68',
+  '#a29bfe','#fd79a8','#00cec9','#fdcb6e','#e17055','#81ecec'
+];
+
+// §B State Variables
+const canvas = document.getElementById('main-canvas');
+const ctx = canvas.getContext('2d');
+const overlayCanvas = document.getElementById('overlay-canvas');
+const octx = overlayCanvas.getContext('2d');
+
+let origData = null;       // Uint8ClampedArray - never mutated
+let workData = null;       // current result ImageData
+let imageWidth = 0, imageHeight = 0;
+
+let islands = [];          // [{id, pixels:Set, color, bbox}]
+let islandMap = null;      // Uint32Array, pixel->islandId+1 (0=none)
+let selectedIslands = new Set();
+
+let layers = [];           // Layer array
+let activeLayerId = null;
+
 let undoStack = [], redoStack = [];
 let savedFileHandle = null;
-let showOutlines = true;
-let beforeMode = false;
-let detectThresh = 10, detectMinSize = 50, detectConn = 8;
+let lastSaveTime = null;
 
-// Zoom/pan
+let showOverlay = true;
+let beforeAfterMode = false;
+let spaceDown = false;
+let isPanning = false;
+let panStart = {x:0, y:0};
+let panOrigin = {x:0, y:0};
+
 let zoom = 1.0;
 let panX = 0, panY = 0;
-let isPanning = false, panStartX = 0, panStartY = 0, panOriginX = 0, panOriginY = 0;
-let spaceDown = false;
 
-// Drag state for color ramp handles
-let draggingHandle = null, draggingHandleLayerId = null, draggingHandleRampKey = null;
-let selectedStopIdx = 0;
-// Layer drag reorder
-let dragLayerIdx = -1, dragLayerTarget = -1;
-// Overlay image drag
-let overlayDragging = false, overlayDragOx = 0, overlayDragOy = 0;
+let dragLayerId = null, dragOverIndex = -1;
 
-// ============================================================
-// §C  PRNG & Noise
-// ============================================================
+let islandParams = { thresh: 10, minSize: 100, conn: 4 };
+
+// §C PRNG & Noise
 function mulberry32(seed) {
   return function() {
     seed |= 0; seed = seed + 0x6D2B79F5 | 0;
-    let z = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    z = z + Math.imul(z ^ (z >>> 7), 61 | z) ^ z;
-    return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+    let z = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    z = z + Math.imul(z ^ z >>> 7, 61 | z) ^ z;
+    return ((z ^ z >>> 14) >>> 0) / 4294967296;
   };
 }
 
-function buildNoiseTables(seed) {
-  const rng = mulberry32(seed >>> 0);
-  const perm = new Uint8Array(512);
-  const grad = new Float32Array(512 * 2);
-  const tmp = new Uint8Array(256);
-  for (let i = 0; i < 256; i++) tmp[i] = i;
-  for (let i = 255; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [tmp[i], tmp[j]] = [tmp[j], tmp[i]];
-  }
-  for (let i = 0; i < 512; i++) {
-    perm[i] = tmp[i & 255];
-    const angle = rng() * Math.PI * 2;
-    grad[i * 2] = Math.cos(angle);
-    grad[i * 2 + 1] = Math.sin(angle);
-  }
-  return { perm, grad };
+function hash2(ix, iy, seed) {
+  let h = (ix * 1619 + iy * 31337 + seed * 6271) | 0;
+  h = h ^ (h >>> 16);
+  h = Math.imul(h, 0x45d9f3b);
+  h = h ^ (h >>> 16);
+  return (h >>> 0) / 0xffffffff;
 }
 
-function valueNoise(x, y, tables) {
-  const { perm } = tables;
-  const xi = Math.floor(x) & 255, yi = Math.floor(y) & 255;
-  const xf = x - Math.floor(x), yf = y - Math.floor(y);
-  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-  function h(a, b) {
-    const n = perm[(perm[a & 255] + b) & 255];
-    return (n / 255) * 2 - 1;
-  }
-  const n00 = h(xi, yi), n10 = h(xi + 1, yi);
-  const n01 = h(xi, yi + 1), n11 = h(xi + 1, yi + 1);
-  return n00 + u * (n10 - n00) + v * (n01 - n00) + u * v * (n00 - n10 - n01 + n11);
+function valueNoise(x, y, seed) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const v00 = hash2(ix,   iy,   seed);
+  const v10 = hash2(ix+1, iy,   seed);
+  const v01 = hash2(ix,   iy+1, seed);
+  const v11 = hash2(ix+1, iy+1, seed);
+  return v00*(1-ux)*(1-uy) + v10*ux*(1-uy) + v01*(1-ux)*uy + v11*ux*uy;
 }
 
-function perlinNoise(x, y, tables) {
-  const { perm, grad } = tables;
-  const xi = Math.floor(x) & 255, yi = Math.floor(y) & 255;
-  const xf = x - Math.floor(x), yf = y - Math.floor(y);
-  const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10);
-  const v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
-  function dot(ix, iy, dx, dy) {
-    const idx = perm[(perm[ix & 255] + iy) & 255];
-    return grad[idx * 2] * dx + grad[idx * 2 + 1] * dy;
+function fbmNoise(x, y, seed, octaves, persistence, lacunarity) {
+  let val = 0, amp = 1, freq = 1, maxVal = 0;
+  for (let i = 0; i < octaves; i++) {
+    val += valueNoise(x * freq, y * freq, seed + i * 1000) * amp;
+    maxVal += amp;
+    amp *= persistence;
+    freq *= lacunarity;
   }
-  const n00 = dot(xi, yi, xf, yf);
-  const n10 = dot(xi + 1, yi, xf - 1, yf);
-  const n01 = dot(xi, yi + 1, xf, yf - 1);
-  const n11 = dot(xi + 1, yi + 1, xf - 1, yf - 1);
-  return n00 + u * (n10 - n00) + v * ((n01 + u * (n11 - n01)) - (n00 + u * (n10 - n00)));
+  return val / maxVal;
 }
 
-function fbmNoise(x, y, tables, octaves, persistence, lacunarity) {
-  let val = 0, amp = 1, freq = 1, max = 0;
-  for (let o = 0; o < octaves; o++) {
-    val += valueNoise(x * freq, y * freq, tables) * amp;
-    max += amp; amp *= persistence; freq *= lacunarity;
-  }
-  return val / max;
+// Perlin noise gradient-based
+const _PG = [[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
+function perlinDot(ix, iy, fx, fy, seed) {
+  const h = Math.abs((ix*1619 ^ iy*31337 ^ seed*6271) | 0) % 8;
+  return _PG[h][0]*fx + _PG[h][1]*fy;
+}
+function perlinNoise(x, y, seed) {
+  const ix=Math.floor(x), iy=Math.floor(y);
+  const fx=x-ix, fy=y-iy;
+  const ux=fx*fx*(3-2*fx), uy=fy*fy*(3-2*fy);
+  const n00=perlinDot(ix,   iy,   fx,   fy,   seed);
+  const n10=perlinDot(ix+1, iy,   fx-1, fy,   seed);
+  const n01=perlinDot(ix,   iy+1, fx,   fy-1, seed);
+  const n11=perlinDot(ix+1, iy+1, fx-1, fy-1, seed);
+  const v = ((n00*(1-ux)+n10*ux)*(1-uy) + (n01*(1-ux)+n11*ux)*uy);
+  return Math.max(0, Math.min(1, v * 0.5 + 0.5));
 }
 
-function sampleNoise(x, y, p) {
-  const tables = p._tables || (p._tables = buildNoiseTables(p.seed));
-  let nx = x, ny = y;
-  if (p.warpX || p.warpY) {
-    const wt = p._warpTables || (p._warpTables = buildNoiseTables(p.warpSeed));
-    const wx = valueNoise(x * p.warpScale, y * p.warpScale, wt) * p.warpX;
-    const wy = valueNoise(x * p.warpScale + 100, y * p.warpScale + 100, wt) * p.warpY;
-    nx += wx; ny += wy;
+function sampleNoise(x, y, params) {
+  const noiseType = params.noiseType || 'value';
+  const seed = params.seed || 42;
+  const scale = params.scale || 0.02;
+  const warpX = params.warpX || 0;
+  const warpY = params.warpY || 0;
+  const warpScale = params.warpScale || 0.01;
+  const warpSeed = params.warpSeed || 128;
+  let sx = x * scale, sy = y * scale;
+  if (warpX > 0 || warpY > 0) {
+    const wnx = valueNoise(x*warpScale + warpSeed, y*warpScale, warpSeed) * 2 - 1;
+    const wny = valueNoise(x*warpScale, y*warpScale + warpSeed, warpSeed+999) * 2 - 1;
+    sx = (x + wnx*warpX) * scale;
+    sy = (y + wny*warpY) * scale;
   }
-  const s = p.scale || 0.01;
-  if (p.noiseType === 'fbm') return fbmNoise(nx * s, ny * s, tables, p.octaves || 4, p.persistence || 0.5, p.lacunarity || 2);
-  if (p.noiseType === 'perlin') return perlinNoise(nx * s, ny * s, tables);
-  return valueNoise(nx * s, ny * s, tables);
+  if (noiseType === 'fbm') {
+    return fbmNoise(sx, sy, seed, params.octaves||4, params.persistence||0.5, params.lacunarity||2.0);
+  }
+  if (noiseType === 'perlin') return perlinNoise(sx, sy, seed);
+  return valueNoise(sx, sy, seed);
 }
 
-// ============================================================
-// §D  Color utilities
-// ============================================================
+// §D Color Utilities
+function hexToRgb(hex) {
+  hex = hex.replace('#','');
+  if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+  const n = parseInt(hex, 16);
+  return [n>>16&255, n>>8&255, n&255];
+}
+
+function rgbToHex(r,g,b) {
+  return '#' + [r,g,b].map(v => Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+}
+
+function rgb2hsl(r,g,b) {
+  r/=255; g/=255; b/=255;
+  const max=Math.max(r,g,b), min=Math.min(r,g,b), d=max-min;
+  let h=0, s=0, l=(max+min)/2;
+  if (d !== 0) {
+    s = d / (1 - Math.abs(2*l - 1));
+    switch(max) {
+      case r: h = ((g-b)/d + (g<b?6:0))/6; break;
+      case g: h = ((b-r)/d + 2)/6; break;
+      case b: h = ((r-g)/d + 4)/6; break;
+    }
+  }
+  return [h*360, s, l];
+}
+
+function hsl2rgb(h,s,l) {
+  h = ((h%360)+360)%360; h/=360;
+  const q = l < 0.5 ? l*(1+s) : l+s-l*s;
+  const p = 2*l - q;
+  const hue2rgb = (t) => {
+    if (t<0) t+=1; if (t>1) t-=1;
+    if (t<1/6) return p+(q-p)*6*t;
+    if (t<1/2) return q;
+    if (t<2/3) return p+(q-p)*(2/3-t)*6;
+    return p;
+  };
+  return [hue2rgb(h+1/3)*255, hue2rgb(h)*255, hue2rgb(h-1/3)*255];
+}
+
 function lerpColor(a, b, t) {
   return [
-    Math.round(a[0] + (b[0] - a[0]) * t),
-    Math.round(a[1] + (b[1] - a[1]) * t),
-    Math.round(a[2] + (b[2] - a[2]) * t),
-    Math.round(a[3] + (b[3] - a[3]) * t),
+    a[0] + (b[0]-a[0])*t,
+    a[1] + (b[1]-a[1])*t,
+    a[2] + (b[2]-a[2])*t,
+    a[3] + (b[3]-a[3])*t
   ];
 }
 
 function evalRamp(ramp, t) {
-  const stops = [...ramp.stops].sort((a, b) => a.position - b.position);
-  if (t <= stops[0].position) return [...stops[0].color];
-  if (t >= stops[stops.length - 1].position) return [...stops[stops.length - 1].color];
+  const stops = [...ramp.stops].sort((a,b) => a.position - b.position);
+  if (!stops.length) return [255,255,255,255];
+  if (t <= stops[0].position) return stops[0].color;
+  if (t >= stops[stops.length-1].position) return stops[stops.length-1].color;
   for (let i = 0; i < stops.length - 1; i++) {
-    const a = stops[i], b = stops[i + 1];
+    const a = stops[i], b = stops[i+1];
     if (t >= a.position && t <= b.position) {
-      const f = (t - a.position) / (b.position - a.position);
-      const ft = ramp.interpolation === 'ease' ? f * f * (3 - 2 * f)
-               : ramp.interpolation === 'constant' ? (f < 0.5 ? 0 : 1) : f;
-      return lerpColor(a.color, b.color, ft);
+      let f = (t - a.position) / (b.position - a.position);
+      if (ramp.interpolation === 'ease') f = f*f*(3-2*f);
+      else if (ramp.interpolation === 'constant') f = f < 0.5 ? 0 : 1;
+      return lerpColor(a.color, b.color, f);
     }
   }
-  return [...stops[stops.length - 1].color];
+  return stops[stops.length-1].color;
 }
 
-function rgb2hsl(r, g, b) {
-  r /= 255; g /= 255; b /= 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h, s, l = (max + min) / 2;
-  if (max === min) { h = s = 0; } else {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
-      case g: h = ((b - r) / d + 2) / 6; break;
-      default: h = ((r - g) / d + 4) / 6;
+function rampToCSS(ramp) {
+  const stops = [...ramp.stops].sort((a,b) => a.position - b.position);
+  const parts = stops.map(s => {
+    const [r,g,b,a] = s.color;
+    return `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${(a/255).toFixed(2)}) ${(s.position*100).toFixed(1)}%`;
+  });
+  return `linear-gradient(to right, ${parts.join(', ')})`;
+}
+
+function makeDefaultRamp(presetName) {
+  if (presetName === 'bw') return { interpolation:'linear', stops:[
+    {position:0, color:[0,0,0,255]}, {position:1, color:[255,255,255,255]}] };
+  if (presetName === 'wb') return { interpolation:'linear', stops:[
+    {position:0, color:[255,255,255,255]}, {position:1, color:[0,0,0,255]}] };
+  return { interpolation:'linear', stops:[
+    {position:0, color:[255,200,120,255]}, {position:1, color:[80,20,10,255]}] };
+}
+
+function blendPixel(base, effect, mode, opacity) {
+  // base/effect: [r,g,b,a] 0-255
+  const a = opacity * (effect[3]/255);
+  if (a <= 0) return base;
+  const br = base[0]/255, bg = base[1]/255, bb = base[2]/255;
+  const er = effect[0]/255, eg = effect[1]/255, eb = effect[2]/255;
+  let or, og, ob;
+  switch(mode) {
+    case 'replace':    or=er; og=eg; ob=eb; break;
+    case 'multiply':   or=br*er; og=bg*eg; ob=bb*eb; break;
+    case 'screen':     or=1-(1-br)*(1-er); og=1-(1-bg)*(1-eg); ob=1-(1-bb)*(1-eb); break;
+    case 'overlay':
+      or = br<.5 ? 2*br*er : 1-2*(1-br)*(1-er);
+      og = bg<.5 ? 2*bg*eg : 1-2*(1-bg)*(1-eg);
+      ob = bb<.5 ? 2*bb*eb : 1-2*(1-bb)*(1-eb);
+      break;
+    case 'add':        or=Math.min(1,br+er); og=Math.min(1,bg+eg); ob=Math.min(1,bb+eb); break;
+    case 'soft':       or=(br+er)/2; og=(bg+eg)/2; ob=(bb+eb)/2; break;
+    case 'burn':
+      or = er>0 ? Math.max(0,1-(1-br)/er) : 0;
+      og = eg>0 ? Math.max(0,1-(1-bg)/eg) : 0;
+      ob = eb>0 ? Math.max(0,1-(1-bb)/eb) : 0;
+      break;
+    case 'dodge':
+      or = er<1 ? Math.min(1,br/(1-er)) : 1;
+      og = eg<1 ? Math.min(1,bg/(1-eg)) : 1;
+      ob = eb<1 ? Math.min(1,bb/(1-eb)) : 1;
+      break;
+    case 'color': {
+      const [bh,bs,bl] = rgb2hsl(base[0],base[1],base[2]);
+      const [eh,es,el] = rgb2hsl(effect[0],effect[1],effect[2]);
+      const [nr,ng,nb] = hsl2rgb(eh,es,bl);
+      or=nr/255; og=ng/255; ob=nb/255; break;
     }
-  }
-  return [h, s, l];
-}
-
-function hsl2rgb(h, s, l) {
-  if (s === 0) { const v = Math.round(l * 255); return [v, v, v]; }
-  function hue2rgb(p, q, t) {
-    if (t < 0) t += 1; if (t > 1) t -= 1;
-    if (t < 1/6) return p + (q - p) * 6 * t;
-    if (t < 1/2) return q;
-    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
-    return p;
-  }
-  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
-  return [
-    Math.round(hue2rgb(p, q, h + 1/3) * 255),
-    Math.round(hue2rgb(p, q, h) * 255),
-    Math.round(hue2rgb(p, q, h - 1/3) * 255),
-  ];
-}
-
-function hex2rgb(hex) {
-  const h = hex.replace('#', '');
-  return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
-}
-
-function rgb2hex(r, g, b) {
-  return '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
-}
-
-function blendPixel(oR, oG, oB, oA, gR, gG, gB, gA, mode, layerOpacity) {
-  // returns [r,g,b,a] blended
-  const alpha = (gA / 255) * layerOpacity;
-  if (alpha <= 0) return [oR, oG, oB, oA];
-  function ch(o, g, m) {
-    const ov = o / 255, gv = g / 255;
-    let res;
-    switch (m) {
-      case 'replace':    res = gv; break;
-      case 'multiply':   res = ov * gv; break;
-      case 'screen':     res = 1 - (1 - ov) * (1 - gv); break;
-      case 'overlay':    res = ov < 0.5 ? 2 * ov * gv : 1 - 2 * (1 - ov) * (1 - gv); break;
-      case 'add':        res = Math.min(1, ov + gv); break;
-      case 'soft':       res = (ov + gv) / 2; break;
-      case 'burn':       res = gv <= 0 ? 0 : 1 - Math.min(1, (1 - ov) / gv); break;
-      case 'dodge':      res = gv >= 1 ? 1 : Math.min(1, ov / (1 - gv)); break;
-      default:           res = gv;
+    case 'luminosity': {
+      const [bh2,bs2,bl2] = rgb2hsl(base[0],base[1],base[2]);
+      const [eh2,es2,el2] = rgb2hsl(effect[0],effect[1],effect[2]);
+      const [nr2,ng2,nb2] = hsl2rgb(bh2,bs2,el2);
+      or=nr2/255; og=ng2/255; ob=nb2/255; break;
     }
-    return Math.round(Math.max(0, Math.min(1, res)) * 255);
+    default:           or=er; og=eg; ob=eb;
   }
-  if (mode === 'color') {
-    const [oh, os] = rgb2hsl(oR, oG, oB);
-    const [gh, gs, gl] = rgb2hsl(gR, gG, gB);
-    const [, , ol] = rgb2hsl(oR, oG, oB);
-    const [nr, ng, nb] = hsl2rgb(gh, gs, ol);
-    const a = Math.round(oA + (255 - oA) * alpha);
-    return [
-      Math.round(oR + (nr - oR) * alpha),
-      Math.round(oG + (ng - oG) * alpha),
-      Math.round(oB + (nb - oB) * alpha),
-      a
-    ];
-  }
-  if (mode === 'luminosity') {
-    const [oh, os] = rgb2hsl(oR, oG, oB);
-    const [, , gl] = rgb2hsl(gR, gG, gB);
-    const [nr, ng, nb] = hsl2rgb(oh, os, gl);
-    const a = Math.round(oA + (255 - oA) * alpha);
-    return [
-      Math.round(oR + (nr - oR) * alpha),
-      Math.round(oG + (ng - oG) * alpha),
-      Math.round(oB + (nb - oB) * alpha),
-      a
-    ];
-  }
-  const bR = ch(oR, gR, mode), bG = ch(oG, gG, mode), bB = ch(oB, gB, mode);
-  return [
-    Math.round(oR + (bR - oR) * alpha),
-    Math.round(oG + (bG - oG) * alpha),
-    Math.round(oB + (bB - oB) * alpha),
-    Math.round(oA + (255 - oA) * alpha),
-  ];
+  // Alpha composite
+  const baseA = base[3]/255;
+  const outA = baseA + a*(1-baseA);
+  if (outA < 0.0001) return [0,0,0,0];
+  const rf = (br*baseA*(1-a) + or*a) / outA;
+  const gf = (bg*baseA*(1-a) + og*a) / outA;
+  const bf = (bb*baseA*(1-a) + ob*a) / outA;
+  return [rf*255, gf*255, bf*255, outA*255];
 }
 
-function defaultRamp(c1, c2) {
-  return {
-    interpolation: 'linear',
-    stops: [
-      { position: 0.0, color: c1 },
-      { position: 1.0, color: c2 },
-    ]
-  };
-}
-
-
-// ============================================================
-// §E  Island detection
-// ============================================================
+// §E Island Detection
 function detectIslands() {
   if (!origData) return;
+  const { thresh, minSize, conn } = islandParams;
+  const W = imageWidth, H = imageHeight;
   const data = origData;
-  const W = imgW, H = imgH;
   const visited = new Uint8Array(W * H);
-  const newIslands = [];
-  const ISLAND_COLORS = [
-    '#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#c77dff',
-    '#ff9f1c','#2ec4b6','#e71d36','#ff9f43','#a8e6cf'
-  ];
+  islandMap = new Uint32Array(W * H);
+  islands = [];
 
-  function idx(x, y) { return y * W + x; }
-  function getAlpha(x, y) { return data[(idx(x, y)) * 4 + 3]; }
+  const dirs4 = [[-1,0],[1,0],[0,-1],[0,1]];
+  const dirs8 = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+  const dirs = conn === 8 ? dirs8 : dirs4;
 
+  let islandId = 0;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      const i = idx(x, y);
-      if (visited[i] || getAlpha(x, y) < detectThresh) continue;
+      const idx = y*W + x;
+      if (visited[idx]) continue;
+      const a = data[idx*4 + 3];
+      if (a < thresh) { visited[idx] = 1; continue; }
       // BFS
-      const queue = [i];
-      visited[i] = 1;
-      const pixels = new Set();
-      let qi = 0;
-      while (qi < queue.length) {
-        const ci = queue[qi++];
-        pixels.add(ci);
-        const cx = ci % W, cy = Math.floor(ci / W);
-        const neighbors = detectConn === 8
-          ? [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]
-          : [[0,-1],[0,1],[-1,0],[1,0]];
-        for (const [dx, dy] of neighbors) {
-          const nx = cx + dx, ny = cy + dy;
-          if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
-          const ni = idx(nx, ny);
-          if (!visited[ni] && getAlpha(nx, ny) >= detectThresh) {
-            visited[ni] = 1;
-            queue.push(ni);
-          }
+      const queue = [idx];
+      visited[idx] = 1;
+      const pixels = [];
+      let head = 0;
+      let minX=x,maxX=x,minY=y,maxY=y;
+      while (head < queue.length) {
+        const cur = queue[head++];
+        pixels.push(cur);
+        const cx = cur % W, cy = Math.floor(cur / W);
+        if (cx<minX) minX=cx; if (cx>maxX) maxX=cx;
+        if (cy<minY) minY=cy; if (cy>maxY) maxY=cy;
+        for (const [dx,dy] of dirs) {
+          const nx = cx+dx, ny = cy+dy;
+          if (nx<0||nx>=W||ny<0||ny>=H) continue;
+          const ni = ny*W+nx;
+          if (visited[ni]) continue;
+          visited[ni] = 1;
+          if (data[ni*4+3] < thresh) continue;
+          queue.push(ni);
         }
       }
-      if (pixels.size >= detectMinSize) {
-        const id = newIslands.length;
-        newIslands.push({
-          id,
-          pixels,
-          color: ISLAND_COLORS[id % ISLAND_COLORS.length],
-          selected: true,
-        });
-      }
+      if (pixels.length < minSize) continue;
+      islandId++;
+      const color = ISLAND_COLORS[(islandId-1) % ISLAND_COLORS.length];
+      const pixelArr = new Int32Array(pixels);
+      islands.push({ id: islandId, pixels: new Set(pixels), pixelArr, color, bbox:{x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1} });
+      for (const p of pixels) islandMap[p] = islandId;
     }
   }
 
-  islands = newIslands;
-  setStatus(`Detected ${islands.length} island(s)`);
-  updateIslandList();
-  updateIslandMaskLists();
+  selectedIslands = new Set(islands.map(i => i.id));
+  renderIslandList();
+  updateIslandMaskUI();
+  drawOverlay();
   flattenLayers();
+  setStatus(`Detected ${islands.length} islands`);
+}
+
+function updateIslandParam(key, val) {
+  if (key === 'thresh') { islandParams.thresh = parseInt(val); document.getElementById('v-isl-thresh').textContent = val; }
+  else if (key === 'minSize') { islandParams.minSize = parseInt(val); document.getElementById('v-isl-minsize').textContent = val; }
+  else if (key === 'conn') { islandParams.conn = val; }
+}
+
+function selectAllIslands() {
+  selectedIslands = new Set(islands.map(i => i.id));
+  renderIslandList();
   drawOverlay();
 }
 
-function getIslandPixelSet(islandMask) {
-  // Returns a Set of pixel indices for the given island mask (Set<islandId> or "all")
-  const result = new Set();
-  for (const isl of islands) {
-    if (islandMask.size === 0 || islandMask.has(isl.id)) {
-      if (isl.selected) {
-        for (const p of isl.pixels) result.add(p);
-      }
+function deselectAllIslands() {
+  selectedIslands.clear();
+  renderIslandList();
+  drawOverlay();
+}
+
+function toggleIsland(id) {
+  if (selectedIslands.has(id)) selectedIslands.delete(id);
+  else selectedIslands.add(id);
+  renderIslandList();
+  drawOverlay();
+}
+
+function renderIslandList() {
+  const el = document.getElementById('island-list');
+  const countEl = document.getElementById('island-count-label');
+  if (!islands.length) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:11px;padding:4px 0;">No islands — click ⚡ Detect</div>';
+    countEl.textContent = 'No islands';
+    document.getElementById('s-islands-count').textContent = '—';
+    return;
+  }
+  countEl.textContent = `${islands.length} islands, ${selectedIslands.size} selected`;
+  document.getElementById('s-islands-count').textContent = `${islands.length} islands`;
+  el.innerHTML = islands.map(isl => `
+    <div class="island-item ${selectedIslands.has(isl.id)?'selected':''}" onclick="toggleIsland(${isl.id})">
+      <div class="island-dot" style="background:${isl.color}"></div>
+      <span class="island-label">Island ${isl.id}</span>
+      <span class="island-count">${isl.pixels.size}px</span>
+    </div>
+  `).join('');
+}
+
+// §F Effect Compute Functions
+
+// Returns {arr: Int32Array, mask: Uint8Array, perIsland: Array}
+// arr = all affected pixel indices (fast iteration)
+// mask = Uint8Array[W*H], 1 = in set (O(1) membership, replaces Set.has)
+// perIsland = [{isl, pixelArr, bbox}] for per-island coordinate effects
+function getIslandData(islandMask) {
+  const W = imageWidth;
+  const affectedIslands = islands.filter(isl =>
+    !islandMask || islandMask.size === 0 || islandMask.has(isl.id)
+  );
+  let totalLen = 0;
+  for (const isl of affectedIslands) totalLen += isl.pixelArr.length;
+  const arr = new Int32Array(totalLen);
+  const mask = new Uint8Array(W * imageHeight);
+  let offset = 0;
+  for (const isl of affectedIslands) {
+    arr.set(isl.pixelArr, offset);
+    offset += isl.pixelArr.length;
+    for (let i = 0; i < isl.pixelArr.length; i++) mask[isl.pixelArr[i]] = 1;
+  }
+  return { arr, mask, perIsland: affectedIslands };
+}
+
+function gradT(type, x, y, W, H, bbox) {
+  // Normalize to island bbox if available
+  const bx = bbox ? bbox.x : 0, by = bbox ? bbox.y : 0;
+  const bw = bbox ? bbox.w : W, bh = bbox ? bbox.h : H;
+  const nx = (x - bx) / bw, ny = (y - by) / bh;
+  const cx = nx - 0.5, cy = ny - 0.5;
+  switch(type) {
+    case 'top-bot':     return Math.max(0, Math.min(1, ny));
+    case 'bot-top':     return Math.max(0, Math.min(1, 1 - ny));
+    case 'left-right':  return Math.max(0, Math.min(1, nx));
+    case 'right-left':  return Math.max(0, Math.min(1, 1 - nx));
+    case 'radial-out':  return Math.min(1, Math.sqrt(cx*cx+cy*cy)*2);
+    case 'radial-in':   return 1 - Math.min(1, Math.sqrt(cx*cx+cy*cy)*2);
+    case 'mirror-h': {
+      const v = Math.abs(nx - 0.5) * 2;
+      return Math.min(1, v);
+    }
+    case 'mirror-v': {
+      const v = Math.abs(ny - 0.5) * 2;
+      return Math.min(1, v);
+    }
+    case 'diag-tlbr':  return Math.max(0, Math.min(1, (nx + ny) / 2));
+    case 'diag-trbl':  return Math.max(0, Math.min(1, (nx + (1-ny)) / 2));
+    case 'spot': {
+      const d = Math.sqrt(cx*cx+cy*cy);
+      return 1 - Math.min(1, d * 2.5);
+    }
+    case 'angle': {
+      return (Math.atan2(cy, cx) / (Math.PI * 2) + 1) % 1;
+    }
+    default: return ny;
+  }
+}
+
+function computeGradient(params, islandData, W, H) {
+  const result = new Uint8ClampedArray(W * H * 4);
+  const gradType = params.type || 'top-bot';
+  // Apply per-island so each island uses its own bbox for coordinate normalization
+  for (const isl of islandData.perIsland) {
+    const bbox = isl.bbox;
+    const arr = isl.pixelArr;
+    for (let i = 0; i < arr.length; i++) {
+      const idx = arr[i];
+      const x = idx % W, y = (idx / W) | 0;
+      const t = gradT(gradType, x, y, W, H, bbox);
+      const c = evalRamp(params.colorRamp, t);
+      const ri = idx * 4;
+      result[ri]   = c[0];
+      result[ri+1] = c[1];
+      result[ri+2] = c[2];
+      result[ri+3] = c[3];
     }
   }
   return result;
 }
 
-function buildIslandDistanceMap(pixelSet) {
-  // BFS-based distance transform: for each pixel in set, distance to nearest edge
-  const W = imgW;
-  const dist = new Map();
-  const queue = [];
-  // Find edge pixels (those with a neighbor outside the set)
-  for (const pi of pixelSet) {
-    const x = pi % W, y = Math.floor(pi / W);
-    let isEdge = false;
-    for (const [dx, dy] of [[0,-1],[0,1],[-1,0],[1,0]]) {
-      const ni = (y + dy) * W + (x + dx);
-      if (!pixelSet.has(ni)) { isEdge = true; break; }
-    }
-    if (isEdge) { dist.set(pi, 0); queue.push(pi); }
+function computeGradientMap(params, islandData, W, H, origPixels) {
+  const result = new Uint8ClampedArray(W * H * 4);
+  const preserveAlpha = params.preserveAlpha !== false;
+  const arr = islandData.arr;
+  for (let i = 0; i < arr.length; i++) {
+    const idx = arr[i];
+    const ri = idx * 4;
+    const r = origPixels[ri], g = origPixels[ri+1], b = origPixels[ri+2], a = origPixels[ri+3];
+    const luma = (0.299*r + 0.587*g + 0.114*b) / 255;
+    const c = evalRamp(params.colorRamp, luma);
+    result[ri]   = c[0];
+    result[ri+1] = c[1];
+    result[ri+2] = c[2];
+    result[ri+3] = preserveAlpha ? a : c[3];
   }
-  let qi = 0;
-  while (qi < queue.length) {
-    const ci = queue[qi++];
-    const d = dist.get(ci);
-    const cx = ci % W, cy = Math.floor(ci / W);
-    for (const [dx, dy] of [[0,-1],[0,1],[-1,0],[1,0]]) {
-      const ni = (cy + dy) * W + (cx + dx);
-      if (pixelSet.has(ni) && !dist.has(ni)) {
-        dist.set(ni, d + 1);
-        queue.push(ni);
+  return result;
+}
+
+function computeBorder(params, islandData, W, H) {
+  const result = new Uint8ClampedArray(W * H * 4);
+  const thickness = params.thickness || 8;
+  const feather = params.feather || 0;
+  const colorRamp = params.colorRamp;
+  const mask = islandData.mask; // Uint8Array O(1) lookup
+  // Apply per-island: borders don't bleed between separate islands
+  for (const isl of islandData.perIsland) {
+    const arr = isl.pixelArr;
+    const dist = new Float32Array(W * H).fill(Infinity);
+    // Use an Int32Array queue for performance
+    const queue = new Int32Array(arr.length * 2 + 4);
+    let qHead = 0, qTail = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const idx = arr[i];
+      const x = idx % W, y = (idx / W) | 0;
+      if (x===0||x===W-1||y===0||y===H-1 ||
+          !mask[idx-1]||!mask[idx+1]||!mask[idx-W]||!mask[idx+W]) {
+        dist[idx] = 0; queue[qTail++] = idx;
       }
     }
-  }
-  return dist;
-}
-
-// ============================================================
-// §F  Effect compute functions
-// ============================================================
-function computeEffect(layer) {
-  const { effect, islandMask } = layer;
-  const pixelSet = getIslandPixelSet(islandMask);
-  if (pixelSet.size === 0) return null;
-
-  const W = imgW, H = imgH;
-  const out = new Uint8ClampedArray(W * H * 4); // only pixels in set are set
-
-  switch (effect.type) {
-    case 'gradient':    computeGradient(out, pixelSet, effect.params, W, H); break;
-    case 'gradient_map': computeGradientMap(out, pixelSet, effect.params, W, H); break;
-    case 'border':      computeBorder(out, pixelSet, effect.params, W, H); break;
-    case 'noise':       computeNoise(out, pixelSet, effect.params, W, H); break;
-    case 'blur':        computeBlur(out, pixelSet, effect.params, W, H); break;
-    case 'hsl':         computeHSL(out, pixelSet, effect.params, W, H); break;
-    case 'overlay_img': computeOverlayImg(out, pixelSet, effect.params, W, H); break;
-  }
-  return { out, pixelSet };
-}
-
-function gradT(type, x, y, W, H, cx, cy) {
-  const nx = x / W, ny = y / H;
-  const dx = x - cx, dy = y - cy;
-  switch (type) {
-    case 'top-bot':    return ny;
-    case 'bot-top':    return 1 - ny;
-    case 'left-right': return nx;
-    case 'right-left': return 1 - nx;
-    case 'radial-out': return Math.min(1, Math.sqrt(dx*dx + dy*dy) / Math.max(cx, W - cx, cy, H - cy));
-    case 'radial-in':  return 1 - Math.min(1, Math.sqrt(dx*dx + dy*dy) / Math.max(cx, W - cx, cy, H - cy));
-    case 'mirror-h': { const t = ny * 2; return t > 1 ? 2 - t : t; }
-    case 'mirror-v': { const t = nx * 2; return t > 1 ? 2 - t : t; }
-    case 'diag-tl':   return (nx + ny) / 2;
-    case 'diag-tr':   return ((1 - nx) + ny) / 2;
-    case 'spot': {
-      const d = Math.sqrt(dx*dx + dy*dy);
-      const r = Math.min(W, H) * 0.35;
-      return Math.max(0, 1 - d / r);
+    while (qHead < qTail) {
+      const cur = queue[qHead++];
+      const cd = dist[cur] + 1;
+      if (cd > thickness) continue;
+      const x = cur % W, y = (cur / W) | 0;
+      if (x>0   && mask[cur-1] && dist[cur-1]>cd) { dist[cur-1]=cd; queue[qTail++]=cur-1; }
+      if (x<W-1 && mask[cur+1] && dist[cur+1]>cd) { dist[cur+1]=cd; queue[qTail++]=cur+1; }
+      if (y>0   && mask[cur-W] && dist[cur-W]>cd) { dist[cur-W]=cd; queue[qTail++]=cur-W; }
+      if (y<H-1 && mask[cur+W] && dist[cur+W]>cd) { dist[cur+W]=cd; queue[qTail++]=cur+W; }
     }
-    case 'angle': return (Math.atan2(dy, dx) / (Math.PI * 2) + 0.5);
-    default: return ny;
-  }
-}
-
-function computeGradient(out, pixelSet, p, W, H) {
-  const cx = W / 2, cy = H / 2;
-  for (const pi of pixelSet) {
-    const x = pi % W, y = Math.floor(pi / W);
-    const t = Math.max(0, Math.min(1, gradT(p.type, x, y, W, H, cx, cy)));
-    const c = evalRamp(p.colorRamp, t);
-    const i = pi * 4;
-    out[i] = c[0]; out[i+1] = c[1]; out[i+2] = c[2]; out[i+3] = c[3];
-  }
-}
-
-function computeGradientMap(out, pixelSet, p, W, H) {
-  const src = origData;
-  for (const pi of pixelSet) {
-    const i = pi * 4;
-    const r = src[i] / 255, g = src[i+1] / 255, b = src[i+2] / 255;
-    const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-    const c = evalRamp(p.colorRamp, luma);
-    out[i] = c[0]; out[i+1] = c[1]; out[i+2] = c[2];
-    out[i+3] = p.preserveAlpha !== false ? src[i+3] : c[3];
-  }
-}
-
-function computeBorder(out, pixelSet, p, W, H) {
-  const dist = buildIslandDistanceMap(pixelSet);
-  const thickness = p.thickness || 8;
-  const feather = p.feather || 0;
-  const borderPixels = new Map();
-  for (const [pi, d] of dist) {
-    if (d <= thickness) {
-      const t = d / thickness;
-      borderPixels.set(pi, t);
-    }
-  }
-  if (feather > 0) {
-    // simple box blur on border t values
-    const tmp = new Map(borderPixels);
-    for (const [pi] of borderPixels) {
-      let sum = 0, cnt = 0;
-      const x = pi % W, y = Math.floor(pi / W);
-      for (let dy = -feather; dy <= feather; dy++) {
-        for (let dx = -feather; dx <= feather; dx++) {
-          const ni = (y + dy) * W + (x + dx);
-          if (tmp.has(ni)) { sum += tmp.get(ni); cnt++; }
+    for (let i = 0; i < arr.length; i++) {
+      const idx = arr[i];
+      const d = dist[idx];
+      if (d === Infinity || d > thickness) continue;
+      let t = d / thickness, alpha = 1.0;
+      if (feather > 0) {
+        const fadeStart = Math.max(0, thickness - feather);
+        if (d > fadeStart) {
+          alpha = 1.0 - (d - fadeStart) / Math.max(1, feather);
+          alpha = alpha * alpha * (3 - 2*alpha);
+          if (alpha <= 0) continue;
         }
       }
-      if (cnt > 0) borderPixels.set(pi, sum / cnt);
+      const c = evalRamp(colorRamp, Math.max(0, Math.min(1, t)));
+      const ri = idx * 4;
+      result[ri]=c[0]; result[ri+1]=c[1]; result[ri+2]=c[2]; result[ri+3]=c[3]*alpha;
     }
   }
-  for (const [pi, t] of borderPixels) {
-    const c = evalRamp(p.colorRamp, t);
-    const i = pi * 4;
-    out[i] = c[0]; out[i+1] = c[1]; out[i+2] = c[2]; out[i+3] = c[3];
-  }
+  return result;
 }
 
-function computeNoise(out, pixelSet, p, W, H) {
-  // Get island bounding box for mask
-  let minX = W, maxX = 0, minY = H, maxY = 0;
-  for (const pi of pixelSet) {
-    const x = pi % W, y = Math.floor(pi / W);
-    if (x < minX) minX = x; if (x > maxX) maxX = x;
-    if (y < minY) minY = y; if (y > maxY) maxY = y;
-  }
-  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-  const maxR = Math.max(maxX - minX, maxY - minY) / 2;
+function computeNoise(params, islandData, W, H) {
+  const result = new Uint8ClampedArray(W * H * 4);
+  const maskType = params.maskType || 'none';
+  const maskSoftness = params.maskSoftness || 0.5;
+  const mask = islandData.mask;
 
-  // Rebuild tables if seed changed
-  if (!p._tables || p._lastSeed !== p.seed) {
-    p._tables = buildNoiseTables(p.seed >>> 0);
-    p._lastSeed = p.seed;
-  }
-  if (!p._warpTables || p._lastWarpSeed !== p.warpSeed) {
-    p._warpTables = buildNoiseTables(p.warpSeed >>> 0);
-    p._lastWarpSeed = p.warpSeed;
-  }
-
-  const distMap = (p.maskType === 'edge' || p.maskType === 'center') ? buildIslandDistanceMap(pixelSet) : null;
-  let maxDist = 0;
-  if (distMap) for (const d of distMap.values()) if (d > maxDist) maxDist = d;
-
-  for (const pi of pixelSet) {
-    const x = pi % W, y = Math.floor(pi / W);
-    let nx = x, ny = y;
-    if ((p.warpX || 0) !== 0 || (p.warpY || 0) !== 0) {
-      const ws = p.warpScale || 0.01;
-      const wx = valueNoise(x * ws, y * ws, p._warpTables) * (p.warpX || 0);
-      const wy = valueNoise(x * ws + 100, y * ws + 100, p._warpTables) * (p.warpY || 0);
-      nx = x + wx; ny = y + wy;
-    }
-    const s = p.scale || 0.01;
-    let val;
-    if (p.noiseType === 'fbm') val = fbmNoise(nx * s, ny * s, p._tables, p.octaves || 4, p.persistence || 0.5, p.lacunarity || 2);
-    else if (p.noiseType === 'perlin') val = perlinNoise(nx * s, ny * s, p._tables);
-    else val = valueNoise(nx * s, ny * s, p._tables);
-    const t = Math.max(0, Math.min(1, val * 0.5 + 0.5));
-
-    // Mask
-    let maskFactor = 1;
-    if (p.maskType === 'edge' && distMap) {
-      const d = distMap.get(pi) || 0;
-      const soft = p.maskSoftness || 0.3;
-      maskFactor = Math.min(1, d / (maxDist * soft + 1));
-      maskFactor = 1 - maskFactor;
-    } else if (p.maskType === 'center' && distMap) {
-      const d = distMap.get(pi) || 0;
-      const soft = p.maskSoftness || 0.3;
-      maskFactor = Math.min(1, d / (maxDist * soft + 1));
-    }
-
-    const c = evalRamp(p.colorRamp, t);
-    const i = pi * 4;
-    out[i] = c[0]; out[i+1] = c[1]; out[i+2] = c[2];
-    out[i+3] = Math.round(c[3] * maskFactor);
-  }
-}
-
-function computeBlur(out, pixelSet, p, W, H) {
-  // Copy orig pixels, then apply separable Gaussian
-  const src = origData;
-  const sigma = p.radius || 3;
-  const ks = Math.ceil(sigma * 3);
-  const kernel = [];
-  let ksum = 0;
-  for (let i = -ks; i <= ks; i++) {
-    const v = Math.exp(-(i * i) / (2 * sigma * sigma));
-    kernel.push(v); ksum += v;
-  }
-  for (let i = 0; i < kernel.length; i++) kernel[i] /= ksum;
-
-  // tmp buffer
-  const tmp = new Float32Array(W * H * 4);
-  // Horizontal pass
-  for (const pi of pixelSet) {
-    const x = pi % W, y = Math.floor(pi / W);
-    let r = 0, g = 0, b = 0, a = 0, w = 0;
-    for (let k = 0; k < kernel.length; k++) {
-      const kx = x + (k - ks);
-      let si;
-      if (kx < 0 || kx >= W) {
-        si = p.clampEdge ? pi : -1;
-      } else {
-        si = y * W + kx;
-        if (p.clampEdge && !pixelSet.has(si)) si = pi;
+  // Process per-island so distance maps are computed independently
+  for (const isl of islandData.perIsland) {
+    const arr = isl.pixelArr;
+    let distMap = null;
+    if (maskType !== 'none') {
+      distMap = new Float32Array(W * H).fill(Infinity);
+      const q = new Int32Array(arr.length * 2 + 4);
+      let qH = 0, qT = 0;
+      for (let i = 0; i < arr.length; i++) {
+        const idx = arr[i];
+        const x = idx % W, y = (idx / W) | 0;
+        if (x===0||x===W-1||y===0||y===H-1||
+            !mask[idx-1]||!mask[idx+1]||!mask[idx-W]||!mask[idx+W]) {
+          distMap[idx] = 0; q[qT++] = idx;
+        }
       }
-      if (si < 0) continue;
-      const kv = kernel[k];
-      r += src[si*4] * kv; g += src[si*4+1] * kv;
-      b += src[si*4+2] * kv; a += src[si*4+3] * kv;
-      w += kv;
+      while (qH < qT) {
+        const cur = q[qH++]; const cd = distMap[cur] + 1;
+        const x = cur % W, y = (cur / W) | 0;
+        if (x>0   && mask[cur-1] && distMap[cur-1]>cd) { distMap[cur-1]=cd; q[qT++]=cur-1; }
+        if (x<W-1 && mask[cur+1] && distMap[cur+1]>cd) { distMap[cur+1]=cd; q[qT++]=cur+1; }
+        if (y>0   && mask[cur-W] && distMap[cur-W]>cd) { distMap[cur-W]=cd; q[qT++]=cur-W; }
+        if (y<H-1 && mask[cur+W] && distMap[cur+W]>cd) { distMap[cur+W]=cd; q[qT++]=cur+W; }
+      }
+      let maxD = 0;
+      for (let i = 0; i < arr.length; i++) { const d = distMap[arr[i]]; if (d > maxD) maxD = d; }
+      if (maxD > 0) for (let i = 0; i < arr.length; i++) distMap[arr[i]] /= maxD;
     }
-    if (w > 0) {
-      tmp[pi*4] = r/w; tmp[pi*4+1] = g/w; tmp[pi*4+2] = b/w;
-      tmp[pi*4+3] = p.blurAlpha ? a/w : src[pi*4+3];
+    for (let i = 0; i < arr.length; i++) {
+      const idx = arr[i];
+      const x = idx % W, y = (idx / W) | 0;
+      let n = Math.max(0, Math.min(1, sampleNoise(x, y, params)));
+      if (maskType !== 'none' && distMap) {
+        const d = distMap[idx];
+        const mv = maskType === 'edge'
+          ? Math.max(0, Math.min(1, 1 - d * (1 + maskSoftness)))
+          : Math.max(0, Math.min(1, d * (1 + maskSoftness) - maskSoftness));
+        n *= mv;
+      }
+      const c = evalRamp(params.colorRamp, n);
+      const ri = idx * 4;
+      result[ri]=c[0]; result[ri+1]=c[1]; result[ri+2]=c[2]; result[ri+3]=c[3];
+    }
+  }
+  return result;
+}
+
+function computeBlur(params, islandData, W, H, srcPixels) {
+  const result = new Uint8ClampedArray(W*H*4);
+  const radius = Math.max(0.5, params.radius || 2);
+  const blurAlpha = params.blurAlpha === true;
+  const clampEdge = params.clampEdge !== false;
+  const sigma = radius;
+  const kSize = Math.max(1, Math.ceil(sigma * 3));
+  const kernel = new Float32Array(kSize*2+1);
+  let kSum = 0;
+  for (let i = -kSize; i <= kSize; i++) {
+    const v = Math.exp(-(i*i)/(2*sigma*sigma));
+    kernel[i+kSize] = v; kSum += v;
+  }
+  for (let i = 0; i < kernel.length; i++) kernel[i] /= kSum;
+
+  const arr = islandData.arr;
+  const mask = islandData.mask; // Uint8Array O(1)
+  const tmp = new Float32Array(W*H*4);
+  for (let i = 0; i < arr.length; i++) {
+    const idx = arr[i], ri = idx*4;
+    tmp[ri]=srcPixels[ri]; tmp[ri+1]=srcPixels[ri+1];
+    tmp[ri+2]=srcPixels[ri+2]; tmp[ri+3]=srcPixels[ri+3];
+  }
+  const tmp2 = new Float32Array(W*H*4);
+  // Horizontal pass
+  for (let i = 0; i < arr.length; i++) {
+    const idx = arr[i];
+    const x=idx%W, y=(idx/W)|0;
+    let r=0,g=0,b=0,a=0,wSum=0;
+    for (let k = -kSize; k <= kSize; k++) {
+      let sx = x + k;
+      if (sx < 0 || sx >= W) { if (!clampEdge) continue; sx = x; }
+      let si = y*W+sx;
+      if (!mask[si]) { if (!clampEdge) continue; si = idx; }
+      const w = kernel[k+kSize], ri2=si*4;
+      r+=tmp[ri2]*w; g+=tmp[ri2+1]*w; b+=tmp[ri2+2]*w; a+=tmp[ri2+3]*w; wSum+=w;
+    }
+    const ri=idx*4;
+    if (wSum > 0) {
+      tmp2[ri]=r/wSum; tmp2[ri+1]=g/wSum; tmp2[ri+2]=b/wSum; tmp2[ri+3]=a/wSum;
+    } else {
+      tmp2[ri]=tmp[ri]; tmp2[ri+1]=tmp[ri+1]; tmp2[ri+2]=tmp[ri+2]; tmp2[ri+3]=tmp[ri+3];
     }
   }
   // Vertical pass
-  for (const pi of pixelSet) {
-    const x = pi % W, y = Math.floor(pi / W);
-    let r = 0, g = 0, b = 0, a = 0, w = 0;
-    for (let k = 0; k < kernel.length; k++) {
-      const ky = y + (k - ks);
-      let si;
-      if (ky < 0 || ky >= H) {
-        si = p.clampEdge ? pi : -1;
-      } else {
-        si = ky * W + x;
-        if (p.clampEdge && !pixelSet.has(si)) si = pi;
-      }
-      if (si < 0) continue;
-      const kv = kernel[k];
-      r += tmp[si*4] * kv; g += tmp[si*4+1] * kv;
-      b += tmp[si*4+2] * kv; a += tmp[si*4+3] * kv;
-      w += kv;
+  for (let i = 0; i < arr.length; i++) {
+    const idx = arr[i];
+    const x=idx%W, y=(idx/W)|0;
+    let r=0,g=0,b=0,a=0,wSum=0;
+    for (let k = -kSize; k <= kSize; k++) {
+      let sy = y + k;
+      if (sy < 0 || sy >= H) { if (!clampEdge) continue; sy = y; }
+      let si = sy*W+x;
+      if (!mask[si]) { if (!clampEdge) continue; si = idx; }
+      const w = kernel[k+kSize], ri2=si*4;
+      r+=tmp2[ri2]*w; g+=tmp2[ri2+1]*w; b+=tmp2[ri2+2]*w; a+=tmp2[ri2+3]*w; wSum+=w;
     }
-    if (w > 0) {
-      const i = pi * 4;
-      out[i] = Math.round(r/w); out[i+1] = Math.round(g/w);
-      out[i+2] = Math.round(b/w); out[i+3] = Math.round(a/w);
-    }
-  }
-}
-
-function computeHSL(out, pixelSet, p, W, H) {
-  const src = origData;
-  for (const pi of pixelSet) {
-    const i = pi * 4;
-    const [h, s, l] = rgb2hsl(src[i], src[i+1], src[i+2]);
-    const nh = ((h + (p.hue || 0) / 360) % 1 + 1) % 1;
-    const ns = Math.max(0, Math.min(1, s + (p.saturation || 0) / 100));
-    const nl = Math.max(0, Math.min(1, l + (p.lightness || 0) / 100));
-    const [nr, ng, nb] = hsl2rgb(nh, ns, nl);
-    out[i] = nr; out[i+1] = ng; out[i+2] = nb; out[i+3] = src[i+3];
-  }
-}
-
-function computeOverlayImg(out, pixelSet, p, W, H) {
-  if (!p._imageData) {
-    if (!p.imageDataURL) return;
-    // lazy decode
-    const img = new Image();
-    img.src = p.imageDataURL;
-    if (!img.complete) return; // will recompute when loaded
-    const oc = document.createElement('canvas');
-    oc.width = p.width || img.naturalWidth;
-    oc.height = p.height || img.naturalHeight;
-    const oc2 = oc.getContext('2d');
-    oc2.drawImage(img, 0, 0, oc.width, oc.height);
-    p._imageData = oc2.getImageData(0, 0, oc.width, oc.height);
-    p._imgW = oc.width; p._imgH = oc.height;
-  }
-  const od = p._imageData.data;
-  const ow = p._imgW, oh = p._imgH;
-  const ox = p.x || 0, oy = p.y || 0;
-  const rot = (p.rotation || 0) * Math.PI / 180;
-  const cosr = Math.cos(-rot), sinr = Math.sin(-rot);
-
-  for (const pi of pixelSet) {
-    const px = pi % W, py = Math.floor(pi / W);
-    // Map canvas pixel to overlay image space
-    const relX = px - ox - ow / 2, relY = py - oy - oh / 2;
-    const rx = cosr * relX - sinr * relY + ow / 2;
-    const ry = sinr * relX + cosr * relY + oh / 2;
-    if (rx < 0 || rx >= ow || ry < 0 || ry >= oh) continue;
-    const si = (Math.floor(ry) * ow + Math.floor(rx)) * 4;
-    let r = od[si], g = od[si+1], b = od[si+2], a = od[si+3];
-    const i = pi * 4;
-    if (p.usedAsMask) {
-      const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      let mask = p.maskInvert ? 1 - luma : luma;
-      const soft = p.maskSoftness || 0.1;
-      mask = Math.max(0, Math.min(1, (mask - 0.5 + soft) / (soft * 2 + 0.001)));
-      out[i] = 255; out[i+1] = 255; out[i+2] = 255; out[i+3] = Math.round(mask * 255);
+    const ri=idx*4;
+    if (wSum > 0) {
+      result[ri]=r/wSum|0; result[ri+1]=g/wSum|0;
+      result[ri+2]=b/wSum|0;
+      result[ri+3]=blurAlpha ? a/wSum|0 : srcPixels[ri+3];
     } else {
-      out[i] = r; out[i+1] = g; out[i+2] = b; out[i+3] = a;
+      result[ri]=srcPixels[ri]; result[ri+1]=srcPixels[ri+1];
+      result[ri+2]=srcPixels[ri+2]; result[ri+3]=srcPixels[ri+3];
     }
+  }
+  return result;
+}
+
+function computeHSL(params, islandData, W, H, srcPixels) {
+  const result = new Uint8ClampedArray(W*H*4);
+  const dh = params.hue || 0, ds = (params.saturation||0)/100, dl = (params.lightness||0)/100;
+  const arr = islandData.arr;
+  for (let i = 0; i < arr.length; i++) {
+    const idx = arr[i], ri=idx*4;
+    const r=srcPixels[ri], g=srcPixels[ri+1], b=srcPixels[ri+2], a=srcPixels[ri+3];
+    let [h,s,l] = rgb2hsl(r,g,b);
+    h = ((h + dh) % 360 + 360) % 360;
+    s = Math.max(0, Math.min(1, s + ds));
+    l = Math.max(0, Math.min(1, l + dl));
+    const [nr,ng,nb] = hsl2rgb(h,s,l);
+    result[ri]=nr|0; result[ri+1]=ng|0; result[ri+2]=nb|0; result[ri+3]=a;
+  }
+  return result;
+}
+
+function computeOverlayImg(params, islandData, W, H) {
+  const result = new Uint8ClampedArray(W*H*4);
+  if (!params._imgData) return result;
+  const { x:ox=0, y:oy=0, width:ow=W, height:oh=H, rotation:orot=0,
+          usedAsMask=false, maskInvert=false, maskSoftness=0.5, clampToIslands=true } = params;
+  const idata = params._imgData;
+  const iw = params._imgW || ow, ih = params._imgH || oh;
+  const cosR = Math.cos(-orot * Math.PI/180), sinR = Math.sin(-orot * Math.PI/180);
+  const cx2 = ox + ow/2, cy2 = oy + oh/2;
+  const arr = islandData.arr;
+  for (let _pi = 0; _pi < arr.length; _pi++) {
+    const idx = arr[_pi];
+    const px=idx%W, py=Math.floor(idx/W);
+    // Inverse transform: world pixel -> overlay local
+    const dx=px-cx2, dy=py-cy2;
+    const lx = (dx*cosR - dy*sinR) + ow/2;
+    const ly = (dx*sinR + dy*cosR) + oh/2;
+    const su = lx/ow, sv = ly/oh;
+    if (su<0||su>1||sv<0||sv>1) continue;
+    const sx = Math.floor(su*iw), sy = Math.floor(sv*ih);
+    if (sx<0||sx>=iw||sy<0||sy>=ih) continue;
+    const si = (sy*iw+sx)*4;
+    const r=idata[si], g=idata[si+1], b=idata[si+2], a=idata[si+3];
+    if (usedAsMask) {
+      const luma = (0.299*r+0.587*g+0.114*b)/255;
+      const maskV = maskInvert ? 1-luma : luma;
+      const alpha = Math.max(0,Math.min(255, maskV*255));
+      result[idx*4]=255; result[idx*4+1]=255; result[idx*4+2]=255; result[idx*4+3]=alpha;
+    } else {
+      result[idx*4]=r; result[idx*4+1]=g; result[idx*4+2]=b; result[idx*4+3]=a;
+    }
+  }
+  return result;
+}
+
+// §G Flatten Pipeline
+// islandData is built ONCE per layer and shared between computeEffect + compositeLayer
+function computeEffect(layer, islandData, srcPixels, origPixels, W, H) {
+  const p = layer.effect.params;
+  switch(layer.effect.type) {
+    case 'gradient':      return computeGradient(p, islandData, W, H);
+    case 'gradient_map':  return computeGradientMap(p, islandData, W, H, origPixels);
+    case 'border':        return computeBorder(p, islandData, W, H);
+    case 'noise':         return computeNoise(p, islandData, W, H);
+    case 'blur':          return computeBlur(p, islandData, W, H, srcPixels);
+    case 'hsl':           return computeHSL(p, islandData, W, H, srcPixels);
+    case 'overlay_img':   return computeOverlayImg(p, islandData, W, H);
+    default:              return new Uint8ClampedArray(W*H*4);
   }
 }
 
-// ============================================================
-// §G  Flatten pipeline
-// ============================================================
+let _flattenRaf = null;
+function flattenLayers() {
+  // Debounce with rAF — coalesces rapid slider/param changes into one repaint
+  if (_flattenRaf) cancelAnimationFrame(_flattenRaf);
+  _flattenRaf = requestAnimationFrame(_doFlatten);
+}
+function _doFlatten() {
+  _flattenRaf = null;
+  if (!origData) return;
+  const W=imageWidth, H=imageHeight;
+  const scratch = new Uint8ClampedArray(origData);
+
+  for (const layer of layers) {
+    if (!layer.visible) continue;
+    // Build islandData ONCE per layer — no double construction
+    const islandData = getIslandData(layer.islandMask);
+    if (islandData.arr.length === 0) continue;
+    const effectPixels = computeEffect(layer, islandData, scratch, origData, W, H);
+    compositeLayer(scratch, effectPixels, layer.blendMode, layer.opacity, islandData.arr);
+  }
+
+  workData = new ImageData(scratch, W, H);
+  if (!beforeAfterMode) ctx.putImageData(workData, 0, 0);
+  drawOverlay();
+  updateStatusBar();
+}
+
+// Inline blending — avoids array allocation per pixel (major GC savings)
+function compositeLayer(base, effect, mode, opacity, arr) {
+  for (let i = 0; i < arr.length; i++) {
+    const idx = arr[i], ri = idx*4;
+    const eA = effect[ri+3];
+    if (eA === 0) continue;
+    const alpha = (eA / 255) * opacity;
+    if (alpha <= 0) continue;
+    const bR=base[ri],bG=base[ri+1],bB=base[ri+2],bA=base[ri+3];
+    const eR=effect[ri],eG=effect[ri+1],eB=effect[ri+2];
+    let oR,oG,oB,oA;
+    if (mode === 'replace') {
+      oR=eR; oG=eG; oB=eB;
+    } else if (mode === 'color' || mode === 'luminosity') {
+      const [bh,bs,bl]=rgb2hsl(bR,bG,bB), [eh,es,el]=rgb2hsl(eR,eG,eB);
+      const [nr,ng,nb] = mode==='color' ? hsl2rgb(eh,es,bl) : hsl2rgb(bh,bs,el);
+      oR=nr; oG=ng; oB=nb;
+    } else {
+      function ch(o,e) {
+        const ov=o/255, ev=e/255;
+        let r;
+        switch(mode) {
+          case 'multiply': r=ov*ev; break;
+          case 'screen':   r=1-(1-ov)*(1-ev); break;
+          case 'overlay':  r=ov<.5?2*ov*ev:1-2*(1-ov)*(1-ev); break;
+          case 'add':      r=Math.min(1,ov+ev); break;
+          case 'soft':     r=(ov+ev)/2; break;
+          case 'burn':     r=ev<=0?0:1-Math.min(1,(1-ov)/ev); break;
+          case 'dodge':    r=ev>=1?1:Math.min(1,ov/(1-ev)); break;
+          default:         r=ev;
+        }
+        return Math.max(0,Math.min(255,r*255+.5))|0;
+      }
+      oR=ch(bR,eR); oG=ch(bG,eG); oB=ch(bB,eB);
+    }
+    base[ri]  =(bR+(oR-bR)*alpha+.5)|0;
+    base[ri+1]=(bG+(oG-bG)*alpha+.5)|0;
+    base[ri+2]=(bB+(oB-bB)*alpha+.5)|0;
+    base[ri+3]=(bA+(255-bA)*alpha+.5)|0;
+  }
+}
+
 function pushUndo() {
   if (!workData) return;
   undoStack.push(new Uint8ClampedArray(workData.data));
@@ -886,1142 +1213,1393 @@ function pushUndo() {
   redoStack = [];
 }
 
-function flattenLayers() {
-  if (!origData) return;
-  const W = imgW, H = imgH;
-  const scratch = new Uint8ClampedArray(origData);
-
-  for (const layer of layers) {
-    if (!layer.visible) continue;
-    const result = computeEffect(layer);
-    if (!result) continue;
-    const { out, pixelSet } = result;
-    const op = layer.opacity;
-    const bm = layer.blendMode;
-    for (const pi of pixelSet) {
-      const i = pi * 4;
-      if (out[i+3] === 0) continue;
-      const [nr, ng, nb, na] = blendPixel(
-        scratch[i], scratch[i+1], scratch[i+2], scratch[i+3],
-        out[i], out[i+1], out[i+2], out[i+3],
-        bm, op
-      );
-      scratch[i] = nr; scratch[i+1] = ng; scratch[i+2] = nb; scratch[i+3] = na;
-    }
-  }
-
-  workData = new ImageData(scratch, W, H);
-  ctx.putImageData(workData, 0, 0);
-  drawOverlay();
-  updateStatusLayers();
+function undoAction() {
+  if (undoStack.length === 0) return;
+  if (workData) redoStack.push(new Uint8ClampedArray(workData.data));
+  const snap = undoStack.pop();
+  workData = new ImageData(snap, imageWidth, imageHeight);
+  if (!beforeAfterMode) ctx.putImageData(workData, 0, 0);
+  setStatus('Undo');
 }
 
+function redoAction() {
+  if (redoStack.length === 0) return;
+  if (workData) undoStack.push(new Uint8ClampedArray(workData.data));
+  const snap = redoStack.pop();
+  workData = new ImageData(snap, imageWidth, imageHeight);
+  if (!beforeAfterMode) ctx.putImageData(workData, 0, 0);
+  setStatus('Redo');
+}
 
-// ============================================================
-// §H  Layer management
-// ============================================================
-function newLayer(effectType) {
-  const defaults = {
-    gradient:     { type: 'top-bot', colorRamp: defaultRamp([255,200,100,255],[80,20,10,255]) },
-    gradient_map: { colorRamp: defaultRamp([30,10,80,255],[255,220,120,255]), preserveAlpha: true },
-    border:       { thickness: 8, feather: 0, colorRamp: defaultRamp([255,255,255,255],[0,0,0,0]) },
-    noise:        { noiseType: 'fbm', seed: 42, scale: 0.01, octaves: 4, persistence: 0.5,
-                    lacunarity: 2, warpX: 0, warpY: 0, warpScale: 0.01, warpSeed: 128,
-                    colorRamp: defaultRamp([255,255,255,255],[0,0,0,255]),
-                    maskType: 'none', maskSoftness: 0.3 },
-    blur:         { radius: 3, blurAlpha: false, clampEdge: true },
-    hsl:          { hue: 0, saturation: 0, lightness: 0 },
-    overlay_img:  { imageDataURL: null, x: 0, y: 0, width: 256, height: 256, rotation: 0,
-                    opacity: 1, usedAsMask: false, maskInvert: false, maskSoftness: 0.1,
-                    clampToIslands: true },
-  };
-  return {
+// §H Layer Management
+function makeDefaultEffect(type) {
+  const defRamp = makeDefaultRamp('default');
+  switch(type) {
+    case 'gradient':
+      return { type:'gradient', params:{ type:'top-bot', colorRamp:makeDefaultRamp('default') }};
+    case 'gradient_map':
+      return { type:'gradient_map', params:{ colorRamp:makeDefaultRamp('default'), preserveAlpha:true }};
+    case 'border':
+      return { type:'border', params:{ thickness:8, feather:2, colorRamp:{ interpolation:'linear', stops:[
+        {position:0,color:[255,255,255,255]},{position:1,color:[255,255,255,0]}] }}};
+    case 'noise':
+      return { type:'noise', params:{ noiseType:'value', seed:42, scale:0.02, octaves:4,
+        persistence:0.5, lacunarity:2.0, warpX:0, warpY:0, warpScale:0.01, warpSeed:128,
+        colorRamp:makeDefaultRamp('bw'), maskType:'none', maskSoftness:0.5 }};
+    case 'blur':
+      return { type:'blur', params:{ radius:3, blurAlpha:false, clampEdge:true }};
+    case 'hsl':
+      return { type:'hsl', params:{ hue:0, saturation:0, lightness:0 }};
+    case 'overlay_img':
+      return { type:'overlay_img', params:{ imageDataURL:'', x:0, y:0, width:512, height:512,
+        rotation:0, blendMode:'replace', opacity:1, usedAsMask:false, maskInvert:false,
+        maskSoftness:0.5, clampToIslands:true }};
+    default:
+      return { type:'gradient', params:{ type:'top-bot', colorRamp:makeDefaultRamp('default') }};
+  }
+}
+
+function addLayer(type) {
+  closePopups();
+  pushUndo();
+  const name = EFFECT_LABELS[EFFECT_TYPES.indexOf(type)] + ' ' + (layers.length+1);
+  const layer = {
     id: crypto.randomUUID(),
-    name: effectType.charAt(0).toUpperCase() + effectType.slice(1).replace('_',' ') + ' ' + (layers.length + 1),
+    name,
     visible: true,
     locked: false,
     opacity: 1.0,
     blendMode: 'replace',
-    islandMask: new Set(),
-    effect: { type: effectType, params: JSON.parse(JSON.stringify(defaults[effectType] || {})) },
+    islandMask: new Set(), // empty = all islands
+    effect: makeDefaultEffect(type)
   };
-}
-
-function addLayer(effectType) {
-  const layer = newLayer(effectType);
   layers.push(layer);
-  activeLayerIdx = layers.length - 1;
-  pushUndo();
+  setActiveLayer(layer.id);
   renderLayerList();
-  renderEffectPanel();
   flattenLayers();
+  setStatus('Added ' + name);
 }
 
-function removeLayer(idx) {
+function deleteLayer(id) {
+  const idx = layers.findIndex(l => l.id === id);
+  if (idx < 0) return;
+  pushUndo();
   layers.splice(idx, 1);
-  if (activeLayerIdx >= layers.length) activeLayerIdx = layers.length - 1;
-  pushUndo();
+  if (activeLayerId === id) {
+    activeLayerId = layers.length > 0 ? layers[Math.max(0,idx-1)].id : null;
+  }
   renderLayerList();
   renderEffectPanel();
   flattenLayers();
 }
 
-function moveLayer(from, to) {
-  if (to < 0 || to >= layers.length) return;
-  const [l] = layers.splice(from, 1);
-  layers.splice(to, 0, l);
-  activeLayerIdx = to;
-  renderLayerList();
-  flattenLayers();
-}
-
-function dupeLayer(idx) {
-  const src = layers[idx];
-  const copy = JSON.parse(JSON.stringify(src, (k, v) => v instanceof Set ? [...v] : v));
-  copy.id = crypto.randomUUID();
-  copy.name = src.name + ' copy';
-  copy.islandMask = new Set(copy.islandMask);
-  layers.splice(idx + 1, 0, copy);
-  activeLayerIdx = idx + 1;
+function setActiveLayer(id) {
+  activeLayerId = id;
   renderLayerList();
   renderEffectPanel();
-  flattenLayers();
+  updateIslandMaskUI();
+  document.getElementById('s-mask-section').style.display = id ? '' : 'none';
 }
 
 function getActiveLayer() {
-  return layers[activeLayerIdx] || null;
+  return layers.find(l => l.id === activeLayerId) || null;
 }
 
-// ============================================================
-// §I  UI rendering
-// ============================================================
-
-// --- Island list ---
-function updateIslandList() {
-  const el = document.getElementById('island-list');
-  el.innerHTML = '';
-  for (const isl of islands) {
-    const div = document.createElement('div');
-    div.className = 'island-item' + (isl.selected ? ' selected' : '');
-    div.innerHTML = `<div class="island-dot" style="background:${isl.color}"></div>
-      <span>Island ${isl.id + 1}</span>
-      <span style="color:var(--text2);margin-left:auto">${isl.pixels.size}px</span>`;
-    div.addEventListener('click', (e) => {
-      if (e.shiftKey || e.ctrlKey) {
-        isl.selected = !isl.selected;
-      } else {
-        for (const i2 of islands) i2.selected = false;
-        isl.selected = true;
-      }
-      updateIslandList();
-      updateIslandMaskLists();
-      flattenLayers();
-      drawOverlay();
-    });
-    el.appendChild(div);
-  }
-  document.getElementById('st-islands').textContent = `${islands.filter(i=>i.selected).length}/${islands.length} islands`;
+function moveLayerUp() {
+  const idx = layers.findIndex(l => l.id === activeLayerId);
+  if (idx <= 0) return;
+  [layers[idx-1], layers[idx]] = [layers[idx], layers[idx-1]];
+  renderLayerList();
+  flattenLayers();
 }
 
-function updateIslandMaskLists() {
-  // Update island mask list in layer settings
-  renderIslandMaskList();
+function moveLayerDown() {
+  const idx = layers.findIndex(l => l.id === activeLayerId);
+  if (idx < 0 || idx >= layers.length-1) return;
+  [layers[idx], layers[idx+1]] = [layers[idx+1], layers[idx]];
+  renderLayerList();
+  flattenLayers();
 }
 
-function renderIslandMaskList() {
-  const el = document.getElementById('island-mask-list');
-  el.innerHTML = '';
+function duplicateLayer() {
   const layer = getActiveLayer();
   if (!layer) return;
-  for (const isl of islands) {
-    const checked = layer.islandMask.size === 0 || layer.islandMask.has(isl.id);
-    const div = document.createElement('div');
-    div.className = 'imask-item';
-    div.innerHTML = `<input type="checkbox" ${checked ? 'checked' : ''} data-id="${isl.id}">
-      <div class="island-dot" style="background:${isl.color}"></div>
-      <span>Island ${isl.id + 1}</span>`;
-    div.querySelector('input').addEventListener('change', (e) => {
-      if (layer.islandMask.size === 0) {
-        // Was "all" — populate with all minus this one
-        for (const i2 of islands) {
-          if (i2.id !== isl.id) layer.islandMask.add(i2.id);
-        }
-      } else {
-        if (e.target.checked) layer.islandMask.add(isl.id);
-        else layer.islandMask.delete(isl.id);
-        if (layer.islandMask.size === islands.length) layer.islandMask.clear(); // back to "all"
-      }
-      document.getElementById('chk-all-islands').checked = layer.islandMask.size === 0;
-      flattenLayers();
-    });
-    el.appendChild(div);
+  pushUndo();
+  const copy = JSON.parse(JSON.stringify(layer, (k,v) => v instanceof Set ? [...v] : v));
+  copy.id = crypto.randomUUID();
+  copy.name = layer.name + ' copy';
+  copy.islandMask = new Set(copy.islandMask);
+  // Re-attach image data if overlay
+  if (layer.effect.type === 'overlay_img' && layer.effect.params._imgData) {
+    copy.effect.params._imgData = layer.effect.params._imgData;
+    copy.effect.params._imgW = layer.effect.params._imgW;
+    copy.effect.params._imgH = layer.effect.params._imgH;
   }
+  const idx = layers.findIndex(l => l.id === activeLayerId);
+  layers.splice(idx+1, 0, copy);
+  setActiveLayer(copy.id);
+  renderLayerList();
+  flattenLayers();
 }
 
-// --- Layer list ---
+function toggleLayerVisibility(id) {
+  const layer = layers.find(l => l.id === id);
+  if (!layer) return;
+  layer.visible = !layer.visible;
+  renderLayerList();
+  flattenLayers();
+}
+
+function toggleLayerLock(id) {
+  const layer = layers.find(l => l.id === id);
+  if (!layer) return;
+  layer.locked = !layer.locked;
+  renderLayerList();
+}
+
+function nextLayer() {
+  if (!layers.length) return;
+  const idx = layers.findIndex(l => l.id === activeLayerId);
+  const next = layers[(idx+1) % layers.length];
+  setActiveLayer(next.id);
+}
+
+function toggleAllIslandMask(checked) {
+  const layer = getActiveLayer();
+  if (!layer) return;
+  if (checked) layer.islandMask = new Set(); // empty = all
+  else layer.islandMask = new Set();
+  updateIslandMaskUI();
+  flattenLayers();
+}
+
+function toggleLayerIslandMask(islandId) {
+  const layer = getActiveLayer();
+  if (!layer) return;
+  if (layer.islandMask.size === 0) {
+    // Was "all" — switch to specific list
+    layer.islandMask = new Set(islands.map(i => i.id));
+  }
+  if (layer.islandMask.has(islandId)) layer.islandMask.delete(islandId);
+  else layer.islandMask.add(islandId);
+  if (layer.islandMask.size === islands.length) layer.islandMask = new Set(); // back to all
+  updateIslandMaskUI();
+  renderLayerList();
+  flattenLayers();
+}
+
+function updateIslandMaskUI() {
+  const layer = getActiveLayer();
+  const listEl = document.getElementById('island-mask-list');
+  const allCheck = document.getElementById('mask-all-islands');
+  if (!layer) { if(listEl) listEl.innerHTML=''; return; }
+  const isAll = layer.islandMask.size === 0;
+  if (allCheck) allCheck.checked = isAll;
+  if (!listEl) return;
+  listEl.innerHTML = islands.map(isl => {
+    const checked = isAll || layer.islandMask.has(isl.id);
+    return `<div class="island-mask-item" onclick="toggleLayerIslandMask(${isl.id})">
+      <input type="checkbox" ${checked?'checked':''} onclick="event.stopPropagation();toggleLayerIslandMask(${isl.id})">
+      <div class="island-dot" style="background:${isl.color};width:8px;height:8px;"></div>
+      <span>Island ${isl.id}</span>
+    </div>`;
+  }).join('');
+}
+
+// §I UI Rendering
+
 function renderLayerList() {
-  const el = document.getElementById('layers-list');
-  el.innerHTML = '';
-  for (let i = layers.length - 1; i >= 0; i--) {
-    const layer = layers[i];
-    const div = document.createElement('div');
-    div.className = 'layer-row' + (i === activeLayerIdx ? ' selected' : '');
-    div.dataset.idx = i;
-    div.draggable = true;
-    div.innerHTML = `
-      <button class="icon-btn${layer.visible ? ' active' : ''}" data-vis="${i}" title="Toggle visibility">👁</button>
-      <button class="icon-btn${layer.locked ? ' active' : ''}" data-lock="${i}" title="Toggle lock">🔒</button>
-      <span class="layer-name" data-name="${i}">${escHtml(layer.name)}</span>
-      <span class="layer-meta">${layer.effect.type}</span>
-      <button class="icon-btn" data-del="${i}" title="Delete layer">×</button>`;
-    // Click to select
-    div.addEventListener('click', (e) => {
-      if (e.target.dataset.vis !== undefined) return;
-      if (e.target.dataset.lock !== undefined) return;
-      if (e.target.dataset.del !== undefined) return;
-      if (e.target.dataset.name !== undefined && e.detail === 2) return;
-      const idx = parseInt(div.dataset.idx);
-      activeLayerIdx = idx;
-      renderLayerList();
-      renderEffectPanel();
-      renderLayerSettings();
-    });
-    // Double-click name to rename
-    div.querySelector('[data-name]').addEventListener('dblclick', (e) => {
-      const idx = parseInt(div.dataset.idx);
-      const span = e.target;
-      const input = document.createElement('input');
-      input.className = 'layer-name';
-      input.value = layers[idx].name;
-      span.replaceWith(input);
-      input.focus(); input.select();
-      function done() {
-        layers[idx].name = input.value.trim() || layers[idx].name;
-        renderLayerList();
-      }
-      input.addEventListener('blur', done);
-      input.addEventListener('keydown', e2 => { if (e2.key === 'Enter') done(); });
-    });
-    // Visibility
-    div.querySelector('[data-vis]').addEventListener('click', (e) => {
-      e.stopPropagation();
-      const idx = parseInt(e.target.dataset.vis);
-      layers[idx].visible = !layers[idx].visible;
-      renderLayerList();
-      flattenLayers();
-    });
-    // Lock
-    div.querySelector('[data-lock]').addEventListener('click', (e) => {
-      e.stopPropagation();
-      const idx = parseInt(e.target.dataset.lock);
-      layers[idx].locked = !layers[idx].locked;
-      renderLayerList();
-    });
-    // Delete
-    div.querySelector('[data-del]').addEventListener('click', (e) => {
-      e.stopPropagation();
-      removeLayer(parseInt(e.target.dataset.del));
-    });
-    // Drag reorder
-    div.addEventListener('dragstart', (e) => { dragLayerIdx = parseInt(div.dataset.idx); e.dataTransfer.effectAllowed = 'move'; });
-    div.addEventListener('dragover', (e) => { e.preventDefault(); div.style.borderColor = 'var(--accent)'; });
-    div.addEventListener('dragleave', () => { div.style.borderColor = ''; });
-    div.addEventListener('drop', (e) => {
-      e.preventDefault(); div.style.borderColor = '';
-      const to = parseInt(div.dataset.idx);
-      if (dragLayerIdx !== to) moveLayer(dragLayerIdx, to);
-    });
-    el.appendChild(div);
+  const el = document.getElementById('layer-list');
+  document.getElementById('s-layers-count').textContent = layers.length + ' layer' + (layers.length!==1?'s':'');
+  if (!layers.length) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:11px;text-align:center;padding:10px 0;">No layers — click + Add</div>';
+    return;
   }
-  document.getElementById('st-layers').textContent = `${layers.length} layer(s)`;
-}
-
-function renderLayerSettings() {
-  const sec = document.getElementById('sec-layer-settings');
-  const layer = getActiveLayer();
-  if (!layer) { sec.style.display = 'none'; return; }
-  sec.style.display = '';
-  const opEl = document.getElementById('sl-opacity');
-  opEl.value = Math.round(layer.opacity * 100);
-  document.getElementById('v-opacity').textContent = opEl.value + '%';
-  document.getElementById('sel-blend').value = layer.blendMode;
-  document.getElementById('chk-all-islands').checked = layer.islandMask.size === 0;
-  renderIslandMaskList();
-}
-
-// --- Effect panel ---
-function renderEffectPanel() {
-  const layer = getActiveLayer();
-  const el = document.getElementById('effect-controls');
-  if (!layer) { el.innerHTML = '<em style="color:var(--text2)">Select a layer</em>'; return; }
-  const p = layer.effect.params;
-  const type = layer.effect.type;
-
-  let html = '';
-  switch (type) {
-    case 'gradient':
-      html = `<div class="row"><label>Type</label>
-        <select id="ep-grad-type">${GRADIENT_TYPES.map(t=>`<option value="${t}"${p.type===t?' selected':''}>${t}</option>`).join('')}</select></div>
-        <div id="ep-ramp"></div>`;
-      break;
-    case 'gradient_map':
-      html = `<div class="row"><label><input type="checkbox" id="ep-palpha"${p.preserveAlpha!==false?' checked':''}> Preserve Alpha</label></div>
-        <div id="ep-ramp"></div>`;
-      break;
-    case 'border':
-      html = `<div class="row"><label>Thickness</label><input type="range" id="ep-thick" min="1" max="50" value="${p.thickness||8}"><span class="sv" id="v-thick">${p.thickness||8}px</span></div>
-        <div class="row"><label>Feather</label><input type="range" id="ep-feath" min="0" max="20" value="${p.feather||0}"><span class="sv" id="v-feath">${p.feather||0}px</span></div>
-        <div id="ep-ramp"></div>`;
-      break;
-    case 'noise':
-      html = `<div class="row"><label>Type</label><select id="ep-ntype">
-        ${['value','perlin','fbm'].map(t=>`<option value="${t}"${p.noiseType===t?' selected':''}>${t}</option>`).join('')}</select></div>
-      <div class="two-col">
-        <div class="row"><label>Scale</label><input type="number" id="ep-nscale" value="${p.scale||0.01}" step="0.001" min="0.0001" max="2"></div>
-        <div class="row"><label>Seed</label><input type="number" id="ep-nseed" value="${p.seed||42}"><button class="small" id="ep-nseed-rnd">🎲</button></div>
+  el.innerHTML = [...layers].reverse().map((layer, ri) => {
+    const idx = layers.length - 1 - ri;
+    const isActive = layer.id === activeLayerId;
+    const blendLabel = BLEND_LABELS[BLEND_MODES.indexOf(layer.blendMode)] || layer.blendMode;
+    const maskLabel = layer.islandMask.size === 0 ? 'All islands' : layer.islandMask.size + ' islands';
+    return `
+    <div class="layer-row ${isActive?'active':''}" id="lr-${layer.id}"
+      onclick="setActiveLayer('${layer.id}')"
+      draggable="true"
+      ondragstart="layerDragStart(event,'${layer.id}')"
+      ondragover="layerDragOver(event,${idx})"
+      ondragend="layerDragEnd(event)">
+      <div class="layer-main">
+        <button class="layer-vis" onclick="event.stopPropagation();toggleLayerVisibility('${layer.id}')" title="Toggle visibility">
+          ${layer.visible ? '👁' : '🚫'}
+        </button>
+        <button class="layer-lock" onclick="event.stopPropagation();toggleLayerLock('${layer.id}')" title="Toggle lock">
+          ${layer.locked ? '🔒' : '🔓'}
+        </button>
+        <span class="layer-name" ondblclick="event.stopPropagation();startLayerRename('${layer.id}',this)">${layer.name}</span>
+        <button class="layer-del" onclick="event.stopPropagation();deleteLayer('${layer.id}')" title="Delete layer">×</button>
       </div>
-      <div class="two-col">
-        <div class="row"><label>Octaves</label><input type="number" id="ep-noct" value="${p.octaves||4}" min="1" max="8"></div>
-        <div class="row"><label>Persist</label><input type="number" id="ep-npers" value="${p.persistence||0.5}" step="0.05" min="0.1" max="1"></div>
-      </div>
-      <div class="two-col">
-        <div class="row"><label>Lacu</label><input type="number" id="ep-nlac" value="${p.lacunarity||2}" step="0.1" min="1" max="4"></div>
-        <div class="row"><label>WarpX</label><input type="number" id="ep-nwx" value="${p.warpX||0}" step="1"></div>
-      </div>
-      <div class="two-col">
-        <div class="row"><label>WarpY</label><input type="number" id="ep-nwy" value="${p.warpY||0}" step="1"></div>
-        <div class="row"><label>WarpSc</label><input type="number" id="ep-nwsc" value="${p.warpScale||0.01}" step="0.001"></div>
-      </div>
-      <div class="row"><label>WarpSeed</label><input type="number" id="ep-nwseed" value="${p.warpSeed||128}"><button class="small" id="ep-nwseed-rnd">🎲</button></div>
-      <div class="row"><label>Mask</label><select id="ep-nmask">
-        ${['none','edge','center'].map(t=>`<option value="${t}"${p.maskType===t?' selected':''}>${t}</option>`).join('')}</select></div>
-      <div class="row"><label>MaskSoft</label><input type="range" id="ep-nmsoft" min="0" max="100" value="${Math.round((p.maskSoftness||0.3)*100)}"><span class="sv" id="v-nmsoft">${Math.round((p.maskSoftness||0.3)*100)}%</span></div>
-      <div id="ep-ramp"></div>`;
-      break;
-    case 'blur':
-      html = `<div class="row"><label>Radius</label><input type="range" id="ep-brad" min="1" max="40" value="${Math.round((p.radius||3)*2)}"><span class="sv" id="v-brad">${p.radius||3}px</span></div>
-        <div class="row"><label><input type="checkbox" id="ep-balpha"${p.blurAlpha?' checked':''}> Blur Alpha</label></div>
-        <div class="row"><label><input type="checkbox" id="ep-bclamp"${p.clampEdge!==false?' checked':''}> Clamp Edge</label></div>`;
-      break;
-    case 'hsl':
-      html = `<div class="row"><label>Hue</label><input type="range" id="ep-hue" min="-180" max="180" value="${p.hue||0}"><span class="sv" id="v-hue">${p.hue||0}°</span></div>
-        <div class="row"><label>Saturation</label><input type="range" id="ep-sat" min="-100" max="100" value="${p.saturation||0}"><span class="sv" id="v-sat">${p.saturation||0}</span></div>
-        <div class="row"><label>Lightness</label><input type="range" id="ep-lit" min="-100" max="100" value="${p.lightness||0}"><span class="sv" id="v-lit">${p.lightness||0}</span></div>`;
-      break;
-    case 'overlay_img':
-      html = `<div class="row"><button class="small" id="ep-ovload">Load Image</button></div>
-        <div class="row"><label>X</label><input type="number" id="ep-ovx" value="${p.x||0}">
-          <label>Y</label><input type="number" id="ep-ovy" value="${p.y||0}"></div>
-        <div class="row"><label>W</label><input type="number" id="ep-ovw" value="${p.width||256}">
-          <label>H</label><input type="number" id="ep-ovh" value="${p.height||256}"></div>
-        <div class="row"><label>Rotation</label><input type="range" id="ep-ovrot" min="-180" max="180" value="${p.rotation||0}"><span class="sv" id="v-ovrot">${p.rotation||0}°</span></div>
-        <div class="row"><label><input type="checkbox" id="ep-ovmask"${p.usedAsMask?' checked':''}> Use as Mask</label></div>
-        <div class="row"><label><input type="checkbox" id="ep-ovminv"${p.maskInvert?' checked':''}> Invert Mask</label></div>
-        <div class="row"><label><input type="checkbox" id="ep-ovclamp"${p.clampToIslands!==false?' checked':''}> Clamp Islands</label></div>`;
-      break;
-  }
-  el.innerHTML = html;
-
-  // Bind effect-specific controls
-  bindEffectControls(layer);
-
-  // Render color ramp if needed
-  if (['gradient','gradient_map','border','noise'].includes(type)) {
-    renderColorRamp('ep-ramp', layer, 'colorRamp');
-  }
-}
-
-function bindEffectControls(layer) {
-  const p = layer.effect.params;
-  const type = layer.effect.type;
-  function recompute() { if (!layer.locked) flattenLayers(); }
-
-  function bind(id, key, parse, displayId) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.addEventListener('input', () => {
-      p[key] = parse(el.value);
-      if (displayId) document.getElementById(displayId).textContent = el.value + (displayId.includes('rot') || displayId.includes('hue') ? '°' : displayId.includes('thick') || displayId.includes('feath') || displayId.includes('brad') ? 'px' : displayId.includes('opacity') ? '%' : '');
-      recompute();
-    });
-  }
-  function bindChk(id, key) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.addEventListener('change', () => { p[key] = el.checked; recompute(); });
-  }
-  function bindSel(id, key) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.addEventListener('change', () => { p[key] = el.value; recompute(); });
-  }
-  function bindNum(id, key) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.addEventListener('change', () => { p[key] = parseFloat(el.value); recompute(); });
-  }
-
-  switch (type) {
-    case 'gradient': bindSel('ep-grad-type', 'type'); break;
-    case 'gradient_map': bindChk('ep-palpha', 'preserveAlpha'); break;
-    case 'border':
-      bind('ep-thick','thickness',parseFloat,'v-thick');
-      bind('ep-feath','feather',parseFloat,'v-feath');
-      break;
-    case 'noise':
-      bindSel('ep-ntype','noiseType');
-      bindNum('ep-nscale','scale'); bindNum('ep-nseed','seed');
-      bindNum('ep-noct','octaves'); bindNum('ep-npers','persistence');
-      bindNum('ep-nlac','lacunarity');
-      bindNum('ep-nwx','warpX'); bindNum('ep-nwy','warpY');
-      bindNum('ep-nwsc','warpScale'); bindNum('ep-nwseed','warpSeed');
-      bindSel('ep-nmask','maskType');
-      bind('ep-nmsoft','maskSoftness',v=>v/100,'v-nmsoft');
-      const rndBtn = document.getElementById('ep-nseed-rnd');
-      if (rndBtn) rndBtn.addEventListener('click', () => {
-        p.seed = Math.floor(Math.random() * 100000);
-        p._tables = null;
-        document.getElementById('ep-nseed').value = p.seed;
-        recompute();
-      });
-      const wRndBtn = document.getElementById('ep-nwseed-rnd');
-      if (wRndBtn) wRndBtn.addEventListener('click', () => {
-        p.warpSeed = Math.floor(Math.random() * 100000);
-        p._warpTables = null;
-        document.getElementById('ep-nwseed').value = p.warpSeed;
-        recompute();
-      });
-      break;
-    case 'blur':
-      bind('ep-brad','radius',v=>v/2,'v-brad');
-      bindChk('ep-balpha','blurAlpha'); bindChk('ep-bclamp','clampEdge');
-      break;
-    case 'hsl':
-      bind('ep-hue','hue',parseFloat,'v-hue');
-      bind('ep-sat','saturation',parseFloat,'v-sat');
-      bind('ep-lit','lightness',parseFloat,'v-lit');
-      break;
-    case 'overlay_img':
-      const ovLoad = document.getElementById('ep-ovload');
-      if (ovLoad) ovLoad.addEventListener('click', () => loadOverlayImage(layer));
-      for (const [id, key] of [['ep-ovx','x'],['ep-ovy','y'],['ep-ovw','width'],['ep-ovh','height']]) {
-        bindNum(id, key);
-      }
-      bind('ep-ovrot','rotation',parseFloat,'v-ovrot');
-      bindChk('ep-ovmask','usedAsMask'); bindChk('ep-ovminv','maskInvert');
-      bindChk('ep-ovclamp','clampToIslands');
-      break;
-  }
-}
-
-async function loadOverlayImage(layer) {
-  const [fh] = await window.showOpenFilePicker({ types: [{ description: 'Images', accept: { 'image/*': ['.png','.jpg','.jpeg','.webp'] } }] });
-  const file = await fh.getFile();
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => {
-    const oc = document.createElement('canvas');
-    oc.width = img.naturalWidth; oc.height = img.naturalHeight;
-    oc.getContext('2d').drawImage(img, 0, 0);
-    layer.effect.params.imageDataURL = oc.toDataURL('image/png');
-    layer.effect.params._imageData = null;
-    layer.effect.params.width = img.naturalWidth;
-    layer.effect.params.height = img.naturalHeight;
-    URL.revokeObjectURL(url);
-    renderEffectPanel();
-    flattenLayers();
-  };
-  img.src = url;
-}
-
-// --- Color Ramp ---
-function renderColorRamp(containerId, layer, rampKey) {
-  const container = document.getElementById(containerId);
-  if (!container) return;
-  const ramp = layer.effect.params[rampKey];
-  if (!ramp) return;
-
-  container.innerHTML = `
-    <div class="ramp-wrap">
-      <div class="ramp-interp">
-        <label style="color:var(--text2)">Interp</label>
-        <select id="ramp-interp">
-          <option value="linear"${ramp.interpolation==='linear'?' selected':''}>Linear</option>
-          <option value="constant"${ramp.interpolation==='constant'?' selected':''}>Constant</option>
-          <option value="ease"${ramp.interpolation==='ease'?' selected':''}>Ease</option>
-        </select>
-      </div>
-      <div class="ramp-bar-wrap">
-        <canvas class="ramp-bar" id="ramp-canvas" height="20"></canvas>
-        <div class="ramp-handles" id="ramp-handles"></div>
-      </div>
-      <div class="ramp-stop-edit" id="ramp-stop-edit"></div>
-      <div style="display:flex;gap:4px;margin-top:4px">
-        <button class="small" id="ramp-add">+ Add Stop</button>
-        <button class="small" id="ramp-del">× Delete</button>
+      <div class="layer-sub">
+        <div class="layer-blend-row">
+          <select style="flex:1;" onchange="event.stopPropagation();updateLayerBlend('${layer.id}',this.value)" onclick="event.stopPropagation()">
+            ${BLEND_MODES.map((m,i) => `<option value="${m}" ${layer.blendMode===m?'selected':''}>${BLEND_LABELS[i]}</option>`).join('')}
+          </select>
+          <input type="range" min="0" max="100" value="${Math.round(layer.opacity*100)}"
+            style="width:60px;"
+            onclick="event.stopPropagation()"
+            oninput="event.stopPropagation();updateLayerOpacity('${layer.id}',this.value)"
+            title="Opacity">
+          <span class="val-d" id="op-${layer.id}">${Math.round(layer.opacity*100)}%</span>
+        </div>
+        <div style="font-size:10px;color:var(--text3);">
+          <span class="badge" style="background:rgba(124,106,255,.15);border-color:var(--accent);">${EFFECT_LABELS[EFFECT_TYPES.indexOf(layer.effect.type)]||layer.effect.type}</span>
+          <span class="badge" style="margin-left:3px;">${maskLabel}</span>
+        </div>
       </div>
     </div>`;
+  }).join('');
+}
 
-  document.getElementById('ramp-interp').addEventListener('change', (e) => {
-    ramp.interpolation = e.target.value;
-    drawRampBar(ramp);
-    flattenLayers();
+function updateLayerBlend(id, val) {
+  const layer = layers.find(l => l.id === id);
+  if (!layer || layer.locked) return;
+  layer.blendMode = val;
+  flattenLayers();
+}
+
+function updateLayerOpacity(id, val) {
+  const layer = layers.find(l => l.id === id);
+  if (!layer || layer.locked) return;
+  layer.opacity = parseInt(val)/100;
+  const el = document.getElementById('op-'+id);
+  if (el) el.textContent = val+'%';
+  flattenLayers();
+}
+
+function startLayerRename(id, el) {
+  const layer = layers.find(l => l.id === id);
+  if (!layer) return;
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.value = layer.name;
+  inp.className = 'layer-name';
+  inp.style.cssText = 'background:var(--panel2);border:1px solid var(--accent);outline:none;padding:1px 4px;border-radius:3px;';
+  el.replaceWith(inp);
+  inp.focus(); inp.select();
+  const commit = () => {
+    layer.name = inp.value || layer.name;
+    renderLayerList();
+  };
+  inp.addEventListener('blur', commit);
+  inp.addEventListener('keydown', e => { if(e.key==='Enter') inp.blur(); if(e.key==='Escape'){inp.value=layer.name;inp.blur();} });
+}
+
+// Layer drag-to-reorder
+let dragLayerSrcId = null;
+function layerDragStart(e, id) { dragLayerSrcId = id; e.dataTransfer.effectAllowed='move'; }
+function layerDragOver(e, idx) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const srcIdx = layers.findIndex(l => l.id === dragLayerSrcId);
+  if (srcIdx < 0 || srcIdx === idx) return;
+  // Reorder
+  const moved = layers.splice(srcIdx, 1)[0];
+  layers.splice(idx, 0, moved);
+  renderLayerList();
+  flattenLayers();
+}
+function layerDragEnd(e) { dragLayerSrcId = null; }
+
+// ===== Color Ramp Editor =====
+function renderColorRamp(container, ramp, onchange) {
+  container.innerHTML = '';
+  container.className = 'color-ramp-editor';
+
+  // Interpolation row
+  const interpRow = document.createElement('div');
+  interpRow.className = 'row';
+  interpRow.innerHTML = `<label style="min-width:80px;">Interpolation</label>`;
+  const interpSel = document.createElement('select');
+  interpSel.style.flex='1';
+  ['linear','constant','ease'].forEach(v => {
+    const o = document.createElement('option');
+    o.value=v; o.textContent=v.charAt(0).toUpperCase()+v.slice(1);
+    if(ramp.interpolation===v) o.selected=true;
+    interpSel.appendChild(o);
   });
-  document.getElementById('ramp-add').addEventListener('click', () => {
+  interpSel.onchange = () => { ramp.interpolation = interpSel.value; updateRampCanvas(); onchange(); };
+  interpRow.appendChild(interpSel);
+  container.appendChild(interpRow);
+
+  // Ramp canvas
+  const barCanvas = document.createElement('canvas');
+  barCanvas.className = 'ramp-bar';
+  barCanvas.height = 22;
+  container.appendChild(barCanvas);
+
+  // Handles row
+  const handlesDiv = document.createElement('div');
+  handlesDiv.className = 'ramp-handles-row';
+  container.appendChild(handlesDiv);
+
+  // Stop info row
+  const stopRow = document.createElement('div');
+  stopRow.className = 'ramp-stop-row';
+  container.appendChild(stopRow);
+
+  // Buttons row
+  const btnRow = document.createElement('div');
+  btnRow.className = 'row end';
+  const addBtn = document.createElement('button');
+  addBtn.className = 'btn btn-sm';
+  addBtn.textContent = '+ Add Stop';
+  addBtn.onclick = () => {
     const stops = [...ramp.stops].sort((a,b)=>a.position-b.position);
-    let pos = 0.5;
-    if (stops.length >= 2) pos = (stops[selectedStopIdx]?.position ?? 0.5);
-    const c = evalRamp(ramp, pos);
-    ramp.stops.push({ position: pos, color: c });
-    selectedStopIdx = ramp.stops.length - 1;
-    renderColorRamp(containerId, layer, rampKey);
-    flattenLayers();
-  });
-  document.getElementById('ramp-del').addEventListener('click', () => {
-    if (ramp.stops.length <= 2) return;
-    ramp.stops.splice(selectedStopIdx, 1);
-    selectedStopIdx = Math.min(selectedStopIdx, ramp.stops.length - 1);
-    renderColorRamp(containerId, layer, rampKey);
-    flattenLayers();
-  });
+    const pos = stops.length > 1 ? (stops[0].position + stops[1].position)/2 : 0.5;
+    const mid = evalRamp(ramp, pos);
+    ramp.stops.push({position:pos, color:[Math.round(mid[0]),Math.round(mid[1]),Math.round(mid[2]),Math.round(mid[3])]});
+    selectedStopIdx = ramp.stops.length-1;
+    updateRampCanvas(); renderHandles(); renderStopInfo(); onchange();
+  };
+  btnRow.appendChild(addBtn);
+  container.appendChild(btnRow);
+
+  let selectedStopIdx = 0;
+  let draggingStopIdx = -1;
+
+  function updateRampCanvas() {
+    barCanvas.width = barCanvas.offsetWidth || 250;
+    const bctx = barCanvas.getContext('2d');
+    const grad = bctx.createLinearGradient(0, 0, barCanvas.width, 0);
+    const sorted = [...ramp.stops].sort((a,b)=>a.position-b.position);
+    const steps = 64;
+    for (let i=0; i<=steps; i++) {
+      const t = i/steps;
+      const c = evalRamp(ramp, t);
+      grad.addColorStop(t, `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${(c[3]/255).toFixed(2)})`);
+    }
+    bctx.fillStyle = grad;
+    bctx.fillRect(0, 0, barCanvas.width, barCanvas.height);
+  }
+
+  function renderHandles() {
+    handlesDiv.innerHTML = '';
+    ramp.stops.forEach((stop, i) => {
+      const h = document.createElement('div');
+      h.className = 'ramp-handle' + (i===selectedStopIdx?' sel':'');
+      h.style.left = (stop.position*100)+'%';
+      const [r,g,b] = stop.color;
+      h.style.background = rgbToHex(r,g,b);
+      h.style.borderColor = i===selectedStopIdx ? 'var(--accent)' : '#888';
+      h.title = `Stop ${i}: pos=${stop.position.toFixed(2)}`;
+      h.addEventListener('mousedown', e => {
+        e.stopPropagation();
+        selectedStopIdx = i;
+        draggingStopIdx = i;
+        renderHandles(); renderStopInfo();
+      });
+      h.addEventListener('contextmenu', e => {
+        e.preventDefault(); e.stopPropagation();
+        if (ramp.stops.length <= 2) return;
+        ramp.stops.splice(i, 1);
+        if (selectedStopIdx >= ramp.stops.length) selectedStopIdx = ramp.stops.length-1;
+        updateRampCanvas(); renderHandles(); renderStopInfo(); onchange();
+      });
+      handlesDiv.appendChild(h);
+    });
+  }
+
+  function renderStopInfo() {
+    stopRow.innerHTML = '';
+    if (selectedStopIdx < 0 || selectedStopIdx >= ramp.stops.length) return;
+    const stop = ramp.stops[selectedStopIdx];
+    stopRow.innerHTML = `<label style="min-width:30px;color:var(--text3);">Stop</label>`;
+    const posInput = document.createElement('input');
+    posInput.type='number'; posInput.min='0'; posInput.max='1'; posInput.step='0.01';
+    posInput.value=stop.position.toFixed(3);
+    posInput.style.width='64px';
+    posInput.onchange = () => {
+      stop.position = Math.max(0, Math.min(1, parseFloat(posInput.value)||0));
+      updateRampCanvas(); renderHandles(); onchange();
+    };
+    stopRow.appendChild(posInput);
+    const colorPick = document.createElement('input');
+    colorPick.type='color';
+    colorPick.value = rgbToHex(stop.color[0],stop.color[1],stop.color[2]);
+    colorPick.oninput = () => {
+      const [r,g,b] = hexToRgb(colorPick.value);
+      stop.color[0]=r; stop.color[1]=g; stop.color[2]=b;
+      renderHandles(); updateRampCanvas(); onchange();
+    };
+    stopRow.appendChild(colorPick);
+    const alphaInput = document.createElement('input');
+    alphaInput.type='number'; alphaInput.min='0'; alphaInput.max='255'; alphaInput.step='1';
+    alphaInput.value=Math.round(stop.color[3]);
+    alphaInput.style.width='50px';
+    alphaInput.title='Alpha (0-255)';
+    alphaInput.onchange = () => {
+      stop.color[3] = Math.max(0,Math.min(255,parseInt(alphaInput.value)||255));
+      updateRampCanvas(); renderHandles(); onchange();
+    };
+    stopRow.appendChild(alphaInput);
+    const delBtn = document.createElement('button');
+    delBtn.className='btn btn-sm btn-danger';
+    delBtn.textContent='×';
+    delBtn.title='Delete stop (min 2)';
+    delBtn.onclick = () => {
+      if (ramp.stops.length <= 2) return;
+      ramp.stops.splice(selectedStopIdx,1);
+      if (selectedStopIdx >= ramp.stops.length) selectedStopIdx=ramp.stops.length-1;
+      updateRampCanvas(); renderHandles(); renderStopInfo(); onchange();
+    };
+    stopRow.appendChild(delBtn);
+  }
 
   // Click on bar to add stop
-  const barCanvas = document.getElementById('ramp-canvas');
-  barCanvas.addEventListener('click', (e) => {
+  barCanvas.addEventListener('click', e => {
     const rect = barCanvas.getBoundingClientRect();
-    const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    const c = evalRamp(ramp, pos);
-    ramp.stops.push({ position: pos, color: c });
-    selectedStopIdx = ramp.stops.length - 1;
-    renderColorRamp(containerId, layer, rampKey);
-    flattenLayers();
-  });
-
-  drawRampBar(ramp);
-  renderRampHandles(containerId, layer, rampKey);
-  renderStopEdit(ramp);
-}
-
-function drawRampBar(ramp) {
-  const canvas = document.getElementById('ramp-canvas');
-  if (!canvas) return;
-  const W = canvas.offsetWidth || 240;
-  canvas.width = W;
-  const ctx2 = canvas.getContext('2d');
-  const img = ctx2.createImageData(W, 20);
-  for (let x = 0; x < W; x++) {
-    const t = x / (W - 1);
+    const t = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const c = evalRamp(ramp, t);
-    for (let y = 0; y < 20; y++) {
-      const i = (y * W + x) * 4;
-      img.data[i] = c[0]; img.data[i+1] = c[1]; img.data[i+2] = c[2]; img.data[i+3] = c[3];
-    }
+    ramp.stops.push({position:t, color:[Math.round(c[0]),Math.round(c[1]),Math.round(c[2]),255]});
+    selectedStopIdx = ramp.stops.length-1;
+    updateRampCanvas(); renderHandles(); renderStopInfo(); onchange();
+  });
+
+  // Drag handle on handles row
+  handlesDiv.addEventListener('mousemove', e => {
+    if (draggingStopIdx < 0) return;
+    const rect = handlesDiv.getBoundingClientRect();
+    const t = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    ramp.stops[draggingStopIdx].position = t;
+    updateRampCanvas(); renderHandles(); renderStopInfo(); onchange();
+  });
+  document.addEventListener('mouseup', () => { draggingStopIdx = -1; });
+
+  setTimeout(() => { updateRampCanvas(); renderHandles(); renderStopInfo(); }, 0);
+}
+
+// ===== Effect Panel Rendering =====
+function renderEffectPanel() {
+  const panel = document.getElementById('effect-panel');
+  const layer = getActiveLayer();
+  if (!layer) {
+    panel.innerHTML = '<div style="color:var(--text3);font-size:11px;text-align:center;padding:12px 0;">Select a layer to edit</div>';
+    return;
   }
-  ctx2.putImageData(img, 0, 0);
+  const type = layer.effect.type;
+  const p = layer.effect.params;
+
+  const title = `<div class="effect-title">${EFFECT_LABELS[EFFECT_TYPES.indexOf(type)]||type}</div>`;
+  let html = title;
+
+  const onchange = () => {
+    if (!layer.locked) flattenLayers();
+  };
+
+  switch(type) {
+    case 'gradient':
+      renderGradientPanel(panel, layer, p, onchange);
+      break;
+    case 'gradient_map':
+      renderGradientMapPanel(panel, layer, p, onchange);
+      break;
+    case 'border':
+      renderBorderPanel(panel, layer, p, onchange);
+      break;
+    case 'noise':
+      renderNoisePanel(panel, layer, p, onchange);
+      break;
+    case 'blur':
+      renderBlurPanel(panel, layer, p, onchange);
+      break;
+    case 'hsl':
+      renderHSLPanel(panel, layer, p, onchange);
+      break;
+    case 'overlay_img':
+      renderOverlayImgPanel(panel, layer, p, onchange);
+      break;
+    default:
+      panel.innerHTML = html + '<div style="color:var(--text3);">Unknown effect type</div>';
+  }
 }
 
-function renderRampHandles(containerId, layer, rampKey) {
-  const ramp = layer.effect.params[rampKey];
-  const handlesEl = document.getElementById('ramp-handles');
-  if (!handlesEl) return;
-  handlesEl.innerHTML = '';
-  const barCanvas = document.getElementById('ramp-canvas');
-  const W = barCanvas ? barCanvas.offsetWidth || 240 : 240;
-
-  ramp.stops.forEach((stop, i) => {
-    const div = document.createElement('div');
-    div.className = 'ramp-handle' + (i === selectedStopIdx ? ' selected' : '');
-    div.style.left = (stop.position * W) + 'px';
-    const c = stop.color;
-    div.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14">
-      <polygon points="7,0 14,14 0,14" fill="${rgb2hex(c[0],c[1],c[2])}" stroke="#555" stroke-width="1"/>
-    </svg>`;
-    div.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-      selectedStopIdx = i;
-      draggingHandle = { ramp, stopIdx: i, barW: W, containerId, layer, rampKey };
-      renderStopEdit(ramp);
-      renderRampHandles(containerId, layer, rampKey);
-    });
-    div.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      if (ramp.stops.length > 2) {
-        ramp.stops.splice(i, 1);
-        selectedStopIdx = Math.min(selectedStopIdx, ramp.stops.length - 1);
-        renderColorRamp(containerId, layer, rampKey);
-        flattenLayers();
-      }
-    });
-    handlesEl.appendChild(div);
-  });
+function makeSliderRow(label, paramKey, params, min, max, step, onchange, fmt) {
+  const row = document.createElement('div');
+  row.className = 'n-row';
+  const lbl = document.createElement('label');
+  lbl.textContent = label;
+  row.appendChild(lbl);
+  const slider = document.createElement('input');
+  slider.type = 'range'; slider.min=min; slider.max=max; slider.step=step||1; slider.value=params[paramKey];
+  const valSpan = document.createElement('span');
+  valSpan.className = 'val-d';
+  valSpan.textContent = fmt ? fmt(params[paramKey]) : params[paramKey];
+  const numIn = document.createElement('input');
+  numIn.type='number'; numIn.min=min; numIn.max=max; numIn.step=step||1; numIn.value=params[paramKey];
+  numIn.style.width='54px';
+  const update = (val) => {
+    params[paramKey] = parseFloat(val);
+    slider.value = val; numIn.value = val;
+    valSpan.textContent = fmt ? fmt(val) : val;
+    onchange();
+  };
+  slider.oninput = () => update(slider.value);
+  numIn.onchange = () => update(numIn.value);
+  row.appendChild(slider);
+  row.appendChild(numIn);
+  row.appendChild(valSpan);
+  return row;
 }
 
-function renderStopEdit(ramp) {
-  const el = document.getElementById('ramp-stop-edit');
-  if (!el) return;
-  const stop = ramp.stops[selectedStopIdx];
-  if (!stop) { el.innerHTML = ''; return; }
-  const col = rgb2hex(stop.color[0], stop.color[1], stop.color[2]);
-  el.innerHTML = `<label style="color:var(--text2)">pos</label>
-    <input type="number" id="ramp-spos" value="${stop.position.toFixed(3)}" min="0" max="1" step="0.01" style="width:55px">
-    <label style="color:var(--text2)">color</label>
-    <input type="color" id="ramp-scol" value="${col}">
-    <input type="range" id="ramp-salpha" min="0" max="255" value="${stop.color[3]||255}" title="Alpha" style="width:50px">`;
-  document.getElementById('ramp-spos').addEventListener('change', (e) => {
-    stop.position = Math.max(0, Math.min(1, parseFloat(e.target.value)));
-    const d = draggingHandle;
-    if (d) renderRampHandles(d.containerId, d.layer, d.rampKey);
-    drawRampBar(ramp);
-    flattenLayers();
-  });
-  document.getElementById('ramp-scol').addEventListener('input', (e) => {
-    const [r,g,b] = hex2rgb(e.target.value);
-    stop.color = [r,g,b,stop.color[3]||255];
-    renderRampHandles(draggingHandle?.containerId||'ep-ramp', draggingHandle?.layer||getActiveLayer(), draggingHandle?.rampKey||'colorRamp');
-    drawRampBar(ramp);
-    flattenLayers();
-  });
-  document.getElementById('ramp-salpha').addEventListener('input', (e) => {
-    stop.color[3] = parseInt(e.target.value);
-    drawRampBar(ramp);
-    flattenLayers();
-  });
+function renderGradientPanel(panel, layer, p, onchange) {
+  panel.innerHTML = `<div class="effect-title">Gradient</div>`;
+  const sel = document.createElement('div'); sel.className='n-row';
+  sel.innerHTML='<label>Type</label>';
+  const gsel = document.createElement('select'); gsel.style.flex='1';
+  GRAD_TYPES.forEach((g,i)=>{ const o=document.createElement('option'); o.value=g; o.textContent=GRAD_LABELS[i]; if(p.type===g)o.selected=true; gsel.appendChild(o); });
+  gsel.onchange=()=>{ p.type=gsel.value; onchange(); };
+  sel.appendChild(gsel); panel.appendChild(sel);
+  const rampDiv = document.createElement('div');
+  rampDiv.innerHTML='<div class="section-label">Color Ramp</div>';
+  panel.appendChild(rampDiv);
+  const rampEd = document.createElement('div');
+  panel.appendChild(rampEd);
+  renderColorRamp(rampEd, p.colorRamp, onchange);
 }
 
-// Ramp drag on mousemove
-document.addEventListener('mousemove', (e) => {
-  if (!draggingHandle) return;
-  const { ramp, stopIdx, barW, containerId, layer, rampKey } = draggingHandle;
-  const handlesEl = document.getElementById('ramp-handles');
-  if (!handlesEl) return;
-  const rect = handlesEl.getBoundingClientRect();
-  const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-  ramp.stops[stopIdx].position = pos;
-  renderRampHandles(containerId, layer, rampKey);
-  drawRampBar(ramp);
-  renderStopEdit(ramp);
-  flattenLayers();
-});
-document.addEventListener('mouseup', () => { draggingHandle = null; });
-
-// ============================================================
-// §J  Canvas interaction (zoom, pan, overlay)
-// ============================================================
-function applyTransform() {
-  const wrap = document.getElementById('canvas-wrap');
-  const area = document.getElementById('canvas-area');
-  const aW = area.clientWidth, aH = area.clientHeight;
-  const cW = imgW * zoom, cH = imgH * zoom;
-  const tx = Math.round((aW - cW) / 2 + panX);
-  const ty = Math.round((aH - cH) / 2 + panY);
-  wrap.style.transform = `translate(${tx}px,${ty}px) scale(${zoom})`;
-  wrap.style.transformOrigin = '0 0';
-  wrap.style.width = imgW + 'px';
-  wrap.style.height = imgH + 'px';
-  document.getElementById('st-zoom').textContent = Math.round(zoom * 100) + '%';
-  const zInput = document.getElementById('zoom-input');
-  if (zInput) zInput.value = Math.round(zoom * 100) + '%';
+function renderGradientMapPanel(panel, layer, p, onchange) {
+  panel.innerHTML = `<div class="effect-title">Gradient Map</div>`;
+  const paRow = document.createElement('div'); paRow.className='row';
+  paRow.innerHTML='<label><input type="checkbox" '+(p.preserveAlpha?'checked':'')+' > Preserve Alpha</label>';
+  paRow.querySelector('input').onchange = (e)=>{ p.preserveAlpha=e.target.checked; onchange(); };
+  panel.appendChild(paRow);
+  const rampDiv = document.createElement('div');
+  rampDiv.innerHTML='<div class="section-label">Color Ramp (luminance → color)</div>';
+  panel.appendChild(rampDiv);
+  const rampEd = document.createElement('div');
+  panel.appendChild(rampEd);
+  renderColorRamp(rampEd, p.colorRamp, onchange);
 }
 
-function setZoom(newZoom, cx, cy) {
-  const area = document.getElementById('canvas-area');
-  if (cx === undefined) cx = area.clientWidth / 2;
-  if (cy === undefined) cy = area.clientHeight / 2;
-  const aW = area.clientWidth, aH = area.clientHeight;
-  const oldZoom = zoom;
-  zoom = Math.max(0.1, Math.min(16, newZoom));
-  // Zoom toward cursor
-  const canvasX = (cx - (aW - imgW * oldZoom) / 2 - panX) / oldZoom;
-  const canvasY = (cy - (aH - imgH * oldZoom) / 2 - panY) / oldZoom;
-  panX = cx - (aW - imgW * zoom) / 2 - canvasX * zoom;
-  panY = cy - (aH - imgH * zoom) / 2 - canvasY * zoom;
+function renderBorderPanel(panel, layer, p, onchange) {
+  panel.innerHTML = `<div class="effect-title">Border</div>`;
+  panel.appendChild(makeSliderRow('Thickness', 'thickness', p, 1, 50, 1, onchange));
+  panel.appendChild(makeSliderRow('Feather', 'feather', p, 0, 20, 1, onchange));
+  const rd = document.createElement('div'); rd.innerHTML='<div class="section-label">Color Ramp (edge→inner)</div>';
+  panel.appendChild(rd);
+  const re = document.createElement('div'); panel.appendChild(re);
+  renderColorRamp(re, p.colorRamp, onchange);
+}
+
+function renderNoisePanel(panel, layer, p, onchange) {
+  panel.innerHTML = `<div class="effect-title">Noise</div>`;
+  // Noise type
+  const ntRow = document.createElement('div'); ntRow.className='n-row';
+  ntRow.innerHTML = '<label>Noise Type</label>';
+  const ntSel = document.createElement('select'); ntSel.style.flex='1';
+  [['value','Value Noise'],['perlin','Perlin'],['fbm','fBm (fractal)']].forEach(([v,lbl])=>{ const o=document.createElement('option'); o.value=v; o.textContent=lbl; if(p.noiseType===v)o.selected=true; ntSel.appendChild(o); });
+  ntSel.onchange=()=>{ p.noiseType=ntSel.value; onchange(); };
+  ntRow.appendChild(ntSel); panel.appendChild(ntRow);
+
+  // Seed
+  const seedRow = document.createElement('div'); seedRow.className='n-row';
+  seedRow.innerHTML='<label>Seed</label>';
+  const seedIn = document.createElement('input'); seedIn.type='number'; seedIn.value=p.seed||42; seedIn.style.flex='1';
+  seedIn.onchange=()=>{ p.seed=parseInt(seedIn.value)||42; onchange(); };
+  const randBtn = document.createElement('button'); randBtn.className='btn btn-sm'; randBtn.textContent='🎲';
+  randBtn.onclick=()=>{ p.seed=Math.floor(Math.random()*100000); seedIn.value=p.seed; onchange(); };
+  seedRow.appendChild(seedIn); seedRow.appendChild(randBtn); panel.appendChild(seedRow);
+
+  panel.appendChild(makeSliderRow('Scale', 'scale', p, 0.001, 0.5, 0.001, onchange, v=>parseFloat(v).toFixed(3)));
+  panel.appendChild(makeSliderRow('Octaves', 'octaves', p, 1, 8, 1, onchange));
+  panel.appendChild(makeSliderRow('Persistence', 'persistence', p, 0.1, 1.0, 0.05, onchange, v=>parseFloat(v).toFixed(2)));
+  panel.appendChild(makeSliderRow('Lacunarity', 'lacunarity', p, 1.0, 4.0, 0.1, onchange, v=>parseFloat(v).toFixed(1)));
+
+  const warpDiv = document.createElement('div'); warpDiv.innerHTML='<div class="section-label">Coordinate Warp</div>'; panel.appendChild(warpDiv);
+  panel.appendChild(makeSliderRow('Warp X', 'warpX', p, 0, 200, 1, onchange));
+  panel.appendChild(makeSliderRow('Warp Y', 'warpY', p, 0, 200, 1, onchange));
+  panel.appendChild(makeSliderRow('Warp Scale', 'warpScale', p, 0.001, 0.1, 0.001, onchange, v=>parseFloat(v).toFixed(3)));
+
+  // Warp seed
+  const ws = document.createElement('div'); ws.className='n-row';
+  ws.innerHTML='<label>Warp Seed</label>';
+  const wsIn = document.createElement('input'); wsIn.type='number'; wsIn.value=p.warpSeed||128; wsIn.style.flex='1';
+  wsIn.onchange=()=>{ p.warpSeed=parseInt(wsIn.value)||128; onchange(); };
+  const wsRand = document.createElement('button'); wsRand.className='btn btn-sm'; wsRand.textContent='🎲';
+  wsRand.onclick=()=>{ p.warpSeed=Math.floor(Math.random()*100000); wsIn.value=p.warpSeed; onchange(); };
+  ws.appendChild(wsIn); ws.appendChild(wsRand); panel.appendChild(ws);
+
+  // Mask type
+  const mtRow = document.createElement('div'); mtRow.className='n-row';
+  mtRow.innerHTML='<label>Mask Type</label>';
+  const mtSel = document.createElement('select'); mtSel.style.flex='1';
+  ['none','edge','center'].forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v.charAt(0).toUpperCase()+v.slice(1); if(p.maskType===v)o.selected=true; mtSel.appendChild(o); });
+  mtSel.onchange=()=>{ p.maskType=mtSel.value; onchange(); };
+  mtRow.appendChild(mtSel); panel.appendChild(mtRow);
+  panel.appendChild(makeSliderRow('Mask Soft.', 'maskSoftness', p, 0, 1, 0.05, onchange, v=>parseFloat(v).toFixed(2)));
+
+  const rd = document.createElement('div'); rd.innerHTML='<div class="section-label">Color Ramp (noise→color)</div>'; panel.appendChild(rd);
+  const re = document.createElement('div'); panel.appendChild(re);
+  renderColorRamp(re, p.colorRamp, onchange);
+}
+
+function renderBlurPanel(panel, layer, p, onchange) {
+  panel.innerHTML = `<div class="effect-title">Blur / Feather</div>`;
+  panel.appendChild(makeSliderRow('Radius', 'radius', p, 0.5, 20, 0.5, onchange, v=>parseFloat(v).toFixed(1)+'px'));
+  const baRow = document.createElement('div'); baRow.className='row';
+  baRow.innerHTML='<label><input type="checkbox" '+(p.blurAlpha?'checked':'')+' > Blur Alpha</label>';
+  baRow.querySelector('input').onchange=(e)=>{p.blurAlpha=e.target.checked;onchange();};
+  panel.appendChild(baRow);
+  const ceRow = document.createElement('div'); ceRow.className='row';
+  ceRow.innerHTML='<label><input type="checkbox" '+(p.clampEdge?'checked':'')+' > Clamp Edge</label>';
+  ceRow.querySelector('input').onchange=(e)=>{p.clampEdge=e.target.checked;onchange();};
+  panel.appendChild(ceRow);
+}
+
+function renderHSLPanel(panel, layer, p, onchange) {
+  panel.innerHTML = `<div class="effect-title">HSL Adjust</div>`;
+  panel.appendChild(makeSliderRow('Hue', 'hue', p, -180, 180, 1, onchange, v=>v+'°'));
+  panel.appendChild(makeSliderRow('Saturation', 'saturation', p, -100, 100, 1, onchange, v=>v+'%'));
+  panel.appendChild(makeSliderRow('Lightness', 'lightness', p, -100, 100, 1, onchange, v=>v+'%'));
+}
+
+function renderOverlayImgPanel(panel, layer, p, onchange) {
+  panel.innerHTML = `<div class="effect-title">Overlay Image</div>`;
+  const loadBtn = document.createElement('div'); loadBtn.className='row';
+  const lbtn = document.createElement('button'); lbtn.className='btn btn-primary'; lbtn.textContent='📂 Load Overlay Image';
+  lbtn.onclick = () => {
+    const fi = document.createElement('input'); fi.type='file'; fi.accept='image/*';
+    fi.onchange = () => {
+      if (!fi.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const oc = document.createElement('canvas');
+          oc.width = img.width; oc.height = img.height;
+          oc.getContext('2d').drawImage(img, 0, 0);
+          p.imageDataURL = e.target.result;
+          p._imgData = oc.getContext('2d').getImageData(0,0,img.width,img.height).data;
+          p._imgW = img.width; p._imgH = img.height;
+          p.width = p.width || img.width;
+          p.height = p.height || img.height;
+          onchange();
+          renderOverlayImgPanel(panel, layer, p, onchange);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(fi.files[0]);
+    };
+    fi.click();
+  };
+  loadBtn.appendChild(lbtn);
+  panel.appendChild(loadBtn);
+
+  if (p.imageDataURL) {
+    const thumb = document.createElement('img');
+    thumb.src = p.imageDataURL;
+    thumb.style.cssText='width:100%;max-height:80px;object-fit:contain;border:1px solid var(--border);border-radius:3px;margin-bottom:5px;';
+    panel.appendChild(thumb);
+  }
+
+  const wrap = document.createElement('div'); wrap.className='overlay-controls';
+  // Position
+  const posRow = document.createElement('div'); posRow.className='row';
+  posRow.innerHTML='<label>X</label>';
+  const xIn=document.createElement('input');xIn.type='number';xIn.value=p.x||0;xIn.style.width='64px';
+  xIn.onchange=()=>{p.x=parseInt(xIn.value)||0;onchange();};
+  posRow.appendChild(xIn);
+  posRow.innerHTML+='<label style="min-width:20px;">Y</label>';
+  const yIn=document.createElement('input');yIn.type='number';yIn.value=p.y||0;yIn.style.width='64px';
+  yIn.onchange=()=>{p.y=parseInt(yIn.value)||0;onchange();};
+  // Rebuild properly
+  const posR = document.createElement('div'); posR.className='row';
+  posR.innerHTML=`<label>Pos X</label>`;
+  const xIn2=document.createElement('input');xIn2.type='number';xIn2.value=p.x||0;xIn2.style.width='64px';
+  xIn2.onchange=()=>{p.x=parseInt(xIn2.value)||0;onchange();};
+  posR.appendChild(xIn2);
+  const ylbl=document.createElement('label');ylbl.textContent='Y';ylbl.style.minWidth='20px';
+  posR.appendChild(ylbl);
+  const yIn2=document.createElement('input');yIn2.type='number';yIn2.value=p.y||0;yIn2.style.width='64px';
+  yIn2.onchange=()=>{p.y=parseInt(yIn2.value)||0;onchange();};
+  posR.appendChild(yIn2);
+  wrap.appendChild(posR);
+
+  const rotRow = document.createElement('div'); rotRow.className='n-row';
+  rotRow.innerHTML='<label>Rotation</label>';
+  const rotSlider=document.createElement('input');rotSlider.type='range';rotSlider.min=-180;rotSlider.max=180;rotSlider.value=p.rotation||0;rotSlider.style.flex='1';
+  const rotVal=document.createElement('span');rotVal.className='val-d';rotVal.textContent=(p.rotation||0)+'°';
+  rotSlider.oninput=()=>{p.rotation=parseInt(rotSlider.value);rotVal.textContent=p.rotation+'°';onchange();};
+  rotRow.appendChild(rotSlider); rotRow.appendChild(rotVal); wrap.appendChild(rotRow);
+
+  panel.appendChild(wrap);
+
+  // Mask options
+  const maskDiv = document.createElement('div'); maskDiv.className='col'; maskDiv.style.marginTop='6px';
+  const umRow=document.createElement('div');umRow.className='row';
+  umRow.innerHTML=`<label><input type="checkbox" ${p.usedAsMask?'checked':''}> Use as Mask</label>`;
+  umRow.querySelector('input').onchange=(e)=>{p.usedAsMask=e.target.checked;onchange();};
+  maskDiv.appendChild(umRow);
+  const miRow=document.createElement('div');miRow.className='row';
+  miRow.innerHTML=`<label><input type="checkbox" ${p.maskInvert?'checked':''}> Invert Mask</label>`;
+  miRow.querySelector('input').onchange=(e)=>{p.maskInvert=e.target.checked;onchange();};
+  maskDiv.appendChild(miRow);
+  const ciRow=document.createElement('div');ciRow.className='row';
+  ciRow.innerHTML=`<label><input type="checkbox" ${p.clampToIslands?'checked':''}> Clamp to Islands</label>`;
+  ciRow.querySelector('input').onchange=(e)=>{p.clampToIslands=e.target.checked;onchange();};
+  maskDiv.appendChild(ciRow);
+  panel.appendChild(maskDiv);
+}
+
+// §J Canvas Interaction
+
+function setZoom(z) {
+  zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
   applyTransform();
+  document.getElementById('zoom-input').value = Math.round(zoom*100);
+  document.getElementById('s-zoom').textContent = Math.round(zoom*100)+'%';
+}
+
+function setZoomFromInput(val) {
+  setZoom(parseFloat(val)/100 || 1);
 }
 
 function fitToWindow() {
-  const area = document.getElementById('canvas-area');
-  const scaleX = (area.clientWidth - 40) / imgW;
-  const scaleY = (area.clientHeight - 40) / imgH;
-  zoom = Math.min(scaleX, scaleY, 1);
-  panX = 0; panY = 0;
+  if (!imageWidth || !imageHeight) return;
+  const wrap = document.getElementById('canvas-wrap');
+  const wr = wrap.clientWidth, wh = wrap.clientHeight;
+  const z = Math.min((wr-20)/imageWidth, (wh-20)/imageHeight);
+  zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+  panX = (wr - imageWidth*zoom) / 2;
+  panY = (wh - imageHeight*zoom) / 2;
   applyTransform();
+  document.getElementById('zoom-input').value = Math.round(zoom*100);
+  document.getElementById('s-zoom').textContent = Math.round(zoom*100)+'%';
 }
 
-function setupCanvasEvents() {
-  const area = document.getElementById('canvas-area');
-  // Mouse move for coordinates
-  area.addEventListener('mousemove', (e) => {
-    if (isPanning) {
-      panX = panOriginX + (e.clientX - panStartX);
-      panY = panOriginY + (e.clientY - panStartY);
-      applyTransform(); return;
-    }
-    const wrap = document.getElementById('canvas-wrap');
-    const rect = wrap.getBoundingClientRect();
-    const x = Math.floor((e.clientX - rect.left) / zoom);
-    const y = Math.floor((e.clientY - rect.top) / zoom);
-    document.getElementById('st-coords').textContent = `x:${x} y:${y}`;
-  });
-  area.addEventListener('mousedown', (e) => {
-    if (spaceDown || e.button === 1) {
-      isPanning = true;
-      panStartX = e.clientX; panStartY = e.clientY;
-      panOriginX = panX; panOriginY = panY;
-      area.style.cursor = 'grabbing';
-      e.preventDefault();
-    }
-  });
-  area.addEventListener('mouseup', () => {
-    isPanning = false;
-    area.style.cursor = spaceDown ? 'grab' : 'crosshair';
-  });
-  area.addEventListener('mouseleave', () => {
-    isPanning = false;
-    area.style.cursor = '';
-  });
-  // Ctrl+scroll zoom
-  area.addEventListener('wheel', (e) => {
+function applyTransform() {
+  const cc = document.getElementById('canvas-container');
+  cc.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+  document.getElementById('s-zoom').textContent = Math.round(zoom*100)+'%';
+  document.getElementById('zoom-input').value = Math.round(zoom*100);
+}
+
+function initCanvasInteraction() {
+  const wrap = document.getElementById('canvas-wrap');
+
+  // Mouse wheel zoom
+  wrap.addEventListener('wheel', e => {
+    e.preventDefault();
     if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      const rect = area.getBoundingClientRect();
-      const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
-      const delta = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-      setZoom(zoom * delta, cx, cy);
+      const rect = wrap.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const canvasX = (mx - panX) / zoom, canvasY = (my - panY) / zoom;
+      const delta = e.deltaY > 0 ? 0.9 : 1.1;
+      const newZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoom * delta));
+      panX = mx - canvasX * newZoom;
+      panY = my - canvasY * newZoom;
+      zoom = newZoom;
+      applyTransform();
+    } else if (e.shiftKey) {
+      panX -= e.deltaY; applyTransform();
+    } else {
+      panY -= e.deltaY; panX -= e.deltaX; applyTransform();
     }
   }, { passive: false });
-  // Drag/drop image
-  area.addEventListener('dragover', (e) => { e.preventDefault(); document.getElementById('drop-overlay').style.display = 'flex'; });
-  area.addEventListener('dragleave', () => { document.getElementById('drop-overlay').style.display = 'none'; });
-  area.addEventListener('drop', async (e) => {
-    e.preventDefault();
-    document.getElementById('drop-overlay').style.display = 'none';
-    const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith('image/')) loadImageFile(file);
+
+  // Pan with space+drag or middle mouse
+  wrap.addEventListener('mousedown', e => {
+    if (spaceDown || e.button === 1) {
+      e.preventDefault();
+      isPanning = true;
+      panStart = { x: e.clientX, y: e.clientY };
+      panOrigin = { x: panX, y: panY };
+      wrap.style.cursor = 'grabbing';
+    }
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (isPanning) {
+      panX = panOrigin.x + (e.clientX - panStart.x);
+      panY = panOrigin.y + (e.clientY - panStart.y);
+      applyTransform();
+    }
+    // Update coordinates
+    const rect = wrap.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const cx = Math.floor((mx - panX) / zoom), cy = Math.floor((my - panY) / zoom);
+    if (cx >= 0 && cx < imageWidth && cy >= 0 && cy < imageHeight) {
+      document.getElementById('s-coords').textContent = `(${cx}, ${cy})`;
+    } else {
+      document.getElementById('s-coords').textContent = '—';
+    }
+  });
+
+  document.addEventListener('mouseup', e => {
+    if (isPanning) {
+      isPanning = false;
+      wrap.style.cursor = spaceDown ? 'grab' : '';
+    }
   });
 }
 
-// ============================================================
-// §K  File I/O
-// ============================================================
-async function loadImageFile(file) {
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => {
-    imgW = img.naturalWidth; imgH = img.naturalHeight;
-    canvas.width = imgW; canvas.height = imgH;
-    overlayCanvas.width = imgW; overlayCanvas.height = imgH;
-    ctx.drawImage(img, 0, 0);
-    origData = new Uint8ClampedArray(ctx.getImageData(0, 0, imgW, imgH).data);
-    workData = ctx.getImageData(0, 0, imgW, imgH);
-    undoStack = []; redoStack = [];
-    URL.revokeObjectURL(url);
-    fitToWindow();
-    setStatus('Image loaded: ' + imgW + '×' + imgH);
-    detectIslands();
-  };
-  img.src = url;
+function drawOverlay() {
+  const W = imageWidth, H = imageHeight;
+  octx.clearRect(0, 0, W, H);
+  if (!showOverlay || !islands.length || !W || !H) return;
+  // Use ImageData for fast pixel drawing
+  const overlayImg = octx.createImageData(W, H);
+  const od = overlayImg.data;
+  for (const isl of islands) {
+    const col = hexToRgb(isl.color);
+    const alpha = selectedIslands.has(isl.id) ? 230 : 80;
+    for (const idx of isl.pixels) {
+      const px = idx % W, py = Math.floor(idx / W);
+      let isEdge = false;
+      for (const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        const nx2=px+dx, ny2=py+dy;
+        if (nx2<0||nx2>=W||ny2<0||ny2>=H||!isl.pixels.has(ny2*W+nx2)) { isEdge=true; break; }
+      }
+      if (!isEdge) continue;
+      const ri = idx*4;
+      od[ri]=col[0]; od[ri+1]=col[1]; od[ri+2]=col[2]; od[ri+3]=alpha;
+    }
+  }
+  octx.putImageData(overlayImg, 0, 0);
 }
 
-async function openImagePicker() {
-  try {
-    const [fh] = await window.showOpenFilePicker({ types: [{ description: 'Images', accept: { 'image/*': ['.png','.jpg','.jpeg','.webp','.gif'] } }] });
-    const file = await fh.getFile();
-    loadImageFile(file);
-  } catch(e) { if (e.name !== 'AbortError') console.error(e); }
+function toggleOverlay() {
+  showOverlay = !showOverlay;
+  const btn = document.getElementById('btn-overlay');
+  btn.classList.toggle('active', showOverlay);
+  drawOverlay();
+}
+
+function toggleBeforeAfter() {
+  beforeAfterMode = !beforeAfterMode;
+  const btn = document.getElementById('btn-before');
+  btn.classList.toggle('active', beforeAfterMode);
+  document.getElementById('s-before-wrap').style.display = beforeAfterMode ? '' : 'none';
+  if (beforeAfterMode && origData) {
+    ctx.putImageData(new ImageData(origData, imageWidth, imageHeight), 0, 0);
+  } else if (workData) {
+    ctx.putImageData(workData, 0, 0);
+  }
+}
+
+function resetToOriginal() {
+  if (!origData) return;
+  pushUndo();
+  layers = [];
+  activeLayerId = null;
+  workData = new ImageData(new Uint8ClampedArray(origData), imageWidth, imageHeight);
+  ctx.putImageData(workData, 0, 0);
+  renderLayerList();
+  renderEffectPanel();
+  drawOverlay();
+  setStatus('Reset to original');
+}
+
+function updateStatusBar() {
+  document.getElementById('s-size').textContent = imageWidth ? `${imageWidth}×${imageHeight}` : 'No image';
+}
+
+function setStatus(msg) {
+  document.getElementById('s-save').textContent = msg;
+}
+
+function toggleSection(id) {
+  const body = document.getElementById(id);
+  const arrow = document.getElementById(id+'-arrow');
+  if (!body) return;
+  body.classList.toggle('collapsed');
+  if (arrow) arrow.textContent = body.classList.contains('collapsed') ? '▶' : '▼';
+}
+
+function closePopups() {
+  document.getElementById('add-layer-popup').classList.add('hidden');
+  document.getElementById('presets-popup').classList.add('hidden');
+  document.getElementById('ctx-menu').classList.add('hidden');
+}
+
+function showAddLayerPopup(e) {
+  const popup = document.getElementById('add-layer-popup');
+  popup.classList.remove('hidden');
+  popup.style.left = e.clientX + 'px';
+  popup.style.top = e.clientY + 'px';
+}
+
+function showPresetsPopup(e) {
+  const popup = document.getElementById('presets-popup');
+  popup.classList.remove('hidden');
+  popup.style.left = e.clientX + 'px';
+  popup.style.top = e.clientY + 'px';
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.popup-menu') && !e.target.closest('.btn')) {
+    closePopups();
+  }
+});
+
+// §K File I/O
+
+function triggerLoadImage() {
+  document.getElementById('file-input').click();
+}
+
+function loadImageFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      imageWidth = img.width; imageHeight = img.height;
+      canvas.width = img.width; canvas.height = img.height;
+      overlayCanvas.width = img.width; overlayCanvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+      origData = new Uint8ClampedArray(ctx.getImageData(0,0,img.width,img.height).data);
+      workData = new ImageData(new Uint8ClampedArray(origData), img.width, img.height);
+      layers = []; activeLayerId = null; islands = []; islandMap = null;
+      selectedIslands = new Set(); undoStack = []; redoStack = [];
+      document.getElementById('welcome').classList.add('hidden');
+      document.getElementById('s-size').textContent = `${img.width}×${img.height}`;
+      renderLayerList(); renderEffectPanel(); renderIslandList();
+      fitToWindow();
+      setStatus('Loaded: ' + file.name);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropzone').classList.remove('active');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) loadImageFile(file);
 }
 
 async function quickSave() {
   if (!workData) { setStatus('Nothing to save'); return; }
   try {
     if (!savedFileHandle) {
+      if (!window.showSaveFilePicker) { downloadCanvas(); return; }
       savedFileHandle = await window.showSaveFilePicker({
         suggestedName: 'hair_textured.png',
-        types: [{ description: 'PNG Image', accept: { 'image/png': ['.png'] } }]
+        types: [{ description:'PNG Image', accept:{'image/png':['.png']} }]
       });
     }
     const writable = await savedFileHandle.createWritable();
-    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-    await writable.write(blob); await writable.close();
-    document.getElementById('st-save').textContent = '💾 Saved';
-    setStatus('Quick saved ✓');
-  } catch(e) { if (e.name !== 'AbortError') setStatus('Save failed: ' + e.message); }
-}
-
-async function exportPNG(forceDialog) {
-  if (!workData) return;
-  try {
-    const handle = await window.showSaveFilePicker({
-      suggestedName: 'hair_textured.png',
-      types: [{ description: 'PNG Image', accept: { 'image/png': ['.png'] } }]
-    });
-    const writable = await handle.createWritable();
-    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-    await writable.write(blob); await writable.close();
-    setStatus('Exported ✓');
-  } catch(e) { if (e.name !== 'AbortError') setStatus('Export failed: ' + e.message); }
-}
-
-function serializeConfig() {
-  return JSON.stringify({
-    version: 2,
-    created: new Date().toISOString(),
-    layers: layers.map(l => ({
-      ...l,
-      islandMask: l.islandMask.size === 0 ? 'all' : [...l.islandMask],
-      effect: { type: l.effect.type, params: serializeParams(l.effect.params) }
-    }))
-  }, null, 2);
-}
-
-function serializeParams(p) {
-  const out = {};
-  for (const [k, v] of Object.entries(p)) {
-    if (k.startsWith('_')) continue; // skip cached
-    out[k] = v;
+    canvas.toBlob(async blob => {
+      await writable.write(blob);
+      await writable.close();
+      lastSaveTime = new Date();
+      setStatus('Saved ✓ ' + lastSaveTime.toLocaleTimeString());
+    }, 'image/png');
+  } catch (err) {
+    if (err.name !== 'AbortError') { console.error(err); downloadCanvas(); }
   }
-  return out;
 }
 
-function deserializeConfig(json) {
-  const data = JSON.parse(json);
-  if (!data.version || data.version < 2) {
-    alert('Config saved with an older format, some features may differ.');
+function downloadCanvas() {
+  canvas.toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'hair_textured.png';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    setStatus('Downloaded PNG');
+  }, 'image/png');
+}
+
+function showExportModal() { document.getElementById('export-modal').classList.remove('hidden'); }
+function hideExportModal() { document.getElementById('export-modal').classList.add('hidden'); }
+
+function doExport() {
+  const mode = document.querySelector('input[name=exp-mode]:checked').value;
+  const inclOverlay = document.getElementById('exp-overlay').checked;
+  const flatAlpha = document.getElementById('exp-flat-alpha').checked;
+  hideExportModal();
+
+  const expCanvas = document.createElement('canvas');
+  expCanvas.width = imageWidth; expCanvas.height = imageHeight;
+  const expCtx = expCanvas.getContext('2d');
+
+  if (flatAlpha) {
+    expCtx.fillStyle = '#ffffff';
+    expCtx.fillRect(0, 0, imageWidth, imageHeight);
   }
-  layers = data.layers.map(l => ({
-    ...l,
-    islandMask: l.islandMask === 'all' ? new Set() : new Set(l.islandMask),
+
+  if (mode === 'mask') {
+    // Draw island mask
+    const maskData = expCtx.createImageData(imageWidth, imageHeight);
+    for (const isl of islands) {
+      if (!selectedIslands.has(isl.id)) continue;
+      const [r,g,b] = hexToRgb(isl.color);
+      for (const p of isl.pixels) {
+        maskData.data[p*4]=r; maskData.data[p*4+1]=g; maskData.data[p*4+2]=b; maskData.data[p*4+3]=255;
+      }
+    }
+    expCtx.putImageData(maskData, 0, 0);
+  } else {
+    if (workData) expCtx.putImageData(workData, 0, 0);
+  }
+
+  if (inclOverlay && showOverlay) {
+    expCtx.drawImage(overlayCanvas, 0, 0);
+  }
+
+  expCanvas.toBlob(async blob => {
+    if (window.showSaveFilePicker) {
+      try {
+        const fh = await window.showSaveFilePicker({
+          suggestedName:'hair_export.png',
+          types:[{description:'PNG',accept:{'image/png':['.png']}}]
+        });
+        const w = await fh.createWritable();
+        await w.write(blob); await w.close();
+        setStatus('Exported ✓');
+        return;
+      } catch(e) { if(e.name==='AbortError') return; }
+    }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='hair_export.png'; a.click();
+    URL.revokeObjectURL(a.href); setStatus('Exported PNG');
+  }, 'image/png');
+}
+
+// Config Save/Load
+function serializeLayers() {
+  return layers.map(l => ({
+    id: l.id,
+    name: l.name,
+    visible: l.visible,
+    locked: l.locked,
+    opacity: l.opacity,
+    blendMode: l.blendMode,
+    islandMask: l.islandMask.size === 0 ? 'all' : [...l.islandMask],
+    effect: serializeEffect(l.effect)
   }));
-  activeLayerIdx = layers.length - 1;
-  renderLayerList();
-  renderEffectPanel();
-  renderLayerSettings();
-  flattenLayers();
+}
+
+function serializeEffect(effect) {
+  const p = { ...effect.params };
+  // Remove non-serializable
+  delete p._imgData;
+  // Keep imageDataURL for overlay_img
+  return { type: effect.type, params: p };
 }
 
 async function saveConfig() {
-  try {
-    const handle = await window.showSaveFilePicker({
-      suggestedName: 'hairtex_config.hairtex.json',
-      types: [{ description: 'HairTex Config', accept: { 'application/json': ['.json','.hairtex.json'] } }]
-    });
-    const writable = await handle.createWritable();
-    await writable.write(serializeConfig()); await writable.close();
-    setStatus('Config saved ✓');
-  } catch(e) { if (e.name !== 'AbortError') setStatus('Save failed: ' + e.message); }
+  const config = {
+    version: 2,
+    created: new Date().toISOString(),
+    layers: serializeLayers()
+  };
+  const json = JSON.stringify(config, null, 2);
+  if (window.showSaveFilePicker) {
+    try {
+      const fh = await window.showSaveFilePicker({
+        suggestedName:'hairtex_config.hairtex.json',
+        types:[{description:'HairTex Config',accept:{'application/json':['.json','.hairtex.json']}}]
+      });
+      const w = await fh.createWritable();
+      await w.write(json); await w.close();
+      setStatus('Config saved ✓');
+      return;
+    } catch(e) { if(e.name==='AbortError') return; }
+  }
+  const a=document.createElement('a');
+  a.href='data:application/json;charset=utf-8,'+encodeURIComponent(json);
+  a.download='hairtex_config.json'; a.click();
+  setStatus('Config downloaded');
 }
 
 async function loadConfig() {
-  try {
-    const [fh] = await window.showOpenFilePicker({ types: [{ description: 'HairTex Config', accept: { 'application/json': ['.json'] } }] });
-    const file = await fh.getFile();
-    deserializeConfig(await file.text());
-    setStatus('Config loaded ✓');
-  } catch(e) { if (e.name !== 'AbortError') setStatus('Load failed: ' + e.message); }
+  if (window.showOpenFilePicker) {
+    try {
+      const [fh] = await window.showOpenFilePicker({
+        types:[{description:'HairTex Config',accept:{'application/json':['.json']}}]
+      });
+      const file = await fh.getFile();
+      const text = await file.text();
+      parseAndApplyConfig(text);
+      return;
+    } catch(e) { if(e.name==='AbortError') return; }
+  }
+  const fi=document.createElement('input');fi.type='file';fi.accept='.json,.hairtex.json';
+  fi.onchange=()=>{
+    if(!fi.files[0]) return;
+    fi.files[0].text().then(parseAndApplyConfig);
+  };
+  fi.click();
+}
+
+function parseAndApplyConfig(json) {
+  let config;
+  try { config = JSON.parse(json); } catch(e) { alert('Invalid JSON config'); return; }
+  if (config.version !== 2) alert('Warning: Config was saved with a different format version, some features may differ.');
+  layers = config.layers.map(l => {
+    const layer = {
+      id: l.id || crypto.randomUUID(),
+      name: l.name || 'Layer',
+      visible: l.visible !== false,
+      locked: l.locked === true,
+      opacity: l.opacity ?? 1.0,
+      blendMode: l.blendMode || 'replace',
+      islandMask: l.islandMask === 'all' ? new Set() : new Set(l.islandMask || []),
+      effect: deserializeEffect(l.effect)
+    };
+    return layer;
+  });
+  activeLayerId = layers.length > 0 ? layers[0].id : null;
+  renderLayerList();
+  renderEffectPanel();
+  updateIslandMaskUI();
+  flattenLayers();
+  setStatus('Config loaded ✓');
+}
+
+function deserializeEffect(e) {
+  if (!e) return makeDefaultEffect('gradient');
+  const effect = { type: e.type, params: { ...e.params } };
+  // Re-hydrate overlay image if dataURL present
+  if (effect.type === 'overlay_img' && effect.params.imageDataURL) {
+    const url = effect.params.imageDataURL;
+    const img = new Image();
+    img.onload = () => {
+      const oc=document.createElement('canvas'); oc.width=img.width; oc.height=img.height;
+      oc.getContext('2d').drawImage(img,0,0);
+      effect.params._imgData = oc.getContext('2d').getImageData(0,0,img.width,img.height).data;
+      effect.params._imgW = img.width; effect.params._imgH = img.height;
+      flattenLayers();
+    };
+    img.src = url;
+  }
+  // Ensure colorRamp is present
+  if (!effect.params.colorRamp && ['gradient','gradient_map','border','noise'].includes(effect.type)) {
+    effect.params.colorRamp = makeDefaultRamp('default');
+  }
+  return effect;
 }
 
 // Built-in presets
-const PRESETS = {
-  warm: {
-    version: 2,
-    layers: [{
-      id: '1', name: 'Warm Highlights', visible: true, locked: false, opacity: 0.9,
-      blendMode: 'color', islandMask: 'all',
-      effect: { type: 'gradient_map', params: {
-        preserveAlpha: true,
-        colorRamp: { interpolation: 'linear', stops: [
-          {position:0, color:[40,10,5,255]}, {position:0.5, color:[160,60,20,255]}, {position:1, color:[255,220,120,255]}
-        ]}
-      }}
-    }]
-  },
-  cel: {
-    version: 2,
-    layers: [{
-      id: '2', name: 'Cel Shadow', visible: true, locked: false, opacity: 1.0,
-      blendMode: 'multiply', islandMask: 'all',
-      effect: { type: 'gradient', params: {
-        type: 'top-bot',
-        colorRamp: { interpolation: 'constant', stops: [
-          {position:0, color:[60,40,120,200]}, {position:0.45, color:[60,40,120,200]},
-          {position:0.55, color:[255,220,200,0]}, {position:1, color:[255,220,200,0]}
-        ]}
-      }}
-    }]
-  },
-  edge: {
-    version: 2,
-    layers: [
-      { id: '3', name: 'Border Glow', visible: true, locked: false, opacity: 0.8, blendMode: 'screen', islandMask: 'all',
-        effect: { type: 'border', params: { thickness: 12, feather: 3,
-          colorRamp: { interpolation: 'ease', stops: [{position:0,color:[255,255,200,255]},{position:1,color:[0,0,0,0]}] }}}},
-      { id: '4', name: 'Edge Noise', visible: true, locked: false, opacity: 0.5, blendMode: 'overlay', islandMask: 'all',
-        effect: { type: 'noise', params: { noiseType:'fbm', seed:77, scale:0.02, octaves:4, persistence:0.5, lacunarity:2,
-          warpX:30, warpY:0, warpScale:0.015, warpSeed:99, maskType:'edge', maskSoftness:0.4,
-          colorRamp:{ interpolation:'linear', stops:[{position:0,color:[255,255,255,255]},{position:1,color:[0,0,0,255]}] }}}}
-    ]
-  },
-  bluebk: {
-    version: 2,
-    layers: [{
-      id: '5', name: 'Blue-Black', visible: true, locked: false, opacity: 1.0,
-      blendMode: 'color', islandMask: 'all',
-      effect: { type: 'gradient_map', params: {
-        preserveAlpha: true,
-        colorRamp: { interpolation: 'linear', stops: [
-          {position:0,color:[5,5,20,255]}, {position:0.4,color:[20,30,80,255]},
-          {position:0.8,color:[80,100,200,255]}, {position:1,color:[200,220,255,255]}
-        ]}
-      }}
-    }]
-  }
-};
+function applyPreset(name) {
+  closePopups();
+  const presets = {
+    warm_highlights: {
+      version:2, layers:[{
+        id:crypto.randomUUID(), name:'Warm Highlights', visible:true, locked:false,
+        opacity:0.85, blendMode:'color',
+        islandMask:'all',
+        effect:{ type:'gradient_map', params:{
+          preserveAlpha:true,
+          colorRamp:{ interpolation:'linear', stops:[
+            {position:0, color:[60,15,5,255]},
+            {position:0.4, color:[120,50,20,255]},
+            {position:0.75, color:[210,140,60,255]},
+            {position:1, color:[255,220,160,255]}
+          ]}
+        }}
+      }]
+    },
+    cel_shaded: {
+      version:2, layers:[{
+        id:crypto.randomUUID(), name:'Cel Shaded', visible:true, locked:false,
+        opacity:1.0, blendMode:'replace',
+        islandMask:'all',
+        effect:{ type:'gradient', params:{
+          type:'top-bot',
+          colorRamp:{ interpolation:'constant', stops:[
+            {position:0, color:[30,20,60,255]},
+            {position:0.35, color:[80,50,140,255]},
+            {position:0.65, color:[160,120,220,255]},
+            {position:1, color:[220,200,255,255]}
+          ]}
+        }}
+      }]
+    },
+    edge_detail: {
+      version:2, layers:[
+        { id:crypto.randomUUID(), name:'Base Gradient', visible:true, locked:false,
+          opacity:1.0, blendMode:'replace', islandMask:'all',
+          effect:{ type:'gradient', params:{ type:'top-bot',
+            colorRamp:{ interpolation:'linear', stops:[{position:0,color:[20,15,40,255]},{position:1,color:[80,60,120,255]}]}
+          }}
+        },
+        { id:crypto.randomUUID(), name:'Edge Highlight', visible:true, locked:false,
+          opacity:0.7, blendMode:'screen', islandMask:'all',
+          effect:{ type:'border', params:{ thickness:12, feather:3,
+            colorRamp:{ interpolation:'ease', stops:[{position:0,color:[200,180,255,255]},{position:1,color:[0,0,0,0]}]}
+          }}
+        }
+      ]
+    },
+    blue_black: {
+      version:2, layers:[{
+        id:crypto.randomUUID(), name:'Blue-Black', visible:true, locked:false,
+        opacity:1.0, blendMode:'replace',
+        islandMask:'all',
+        effect:{ type:'gradient_map', params:{
+          preserveAlpha:true,
+          colorRamp:{ interpolation:'ease', stops:[
+            {position:0, color:[5,5,10,255]},
+            {position:0.3, color:[10,15,40,255]},
+            {position:0.6, color:[20,30,80,255]},
+            {position:1, color:[60,80,160,255]}
+          ]}
+        }}
+      }]
+    }
+  };
 
-function loadPreset(name) {
-  const preset = PRESETS[name];
+  const preset = presets[name];
   if (!preset) return;
-  deserializeConfig(JSON.stringify(preset));
+  parseAndApplyConfig(JSON.stringify(preset));
+  setStatus('Preset applied: ' + name.replace('_',' '));
 }
 
-// ============================================================
-// §L  Keyboard shortcuts
-// ============================================================
-let beforeModeToggled = false;
+// §L Keyboard Shortcuts
 
-function setupKeyboard() {
-  document.addEventListener('keydown', (e) => {
-    const inInput = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
-    // Always allow Ctrl combos
-    if (e.ctrlKey || e.metaKey) {
-      if (e.key === 'z' || e.key === 'Z') {
-        if (e.shiftKey) doRedo(); else doUndo();
-        e.preventDefault(); return;
-      }
-      if (e.key === 's' || e.key === 'S') {
-        if (e.shiftKey) exportPNG(true); else quickSave();
-        e.preventDefault(); return;
-      }
-    }
-    if (inInput) return;
-    if (e.code === 'Space') { spaceDown = true; document.getElementById('canvas-area').style.cursor = 'grab'; e.preventDefault(); return; }
-    switch (e.key) {
-      case 'z': case 'Z': if (!e.ctrlKey) { if (e.shiftKey) doRedo(); else doUndo(); } break;
-      case 'a': case 'A': islands.forEach(i=>i.selected=true); updateIslandList(); flattenLayers(); drawOverlay(); break;
-      case 'd': case 'D': islands.forEach(i=>i.selected=false); updateIslandList(); flattenLayers(); drawOverlay(); break;
-      case '[': setZoom(zoom / 1.25); break;
-      case ']': setZoom(zoom * 1.25); break;
-      case 'f': case 'F': fitToWindow(); break;
-      case 'Tab': {
-        e.preventDefault();
-        if (layers.length === 0) break;
-        activeLayerIdx = (activeLayerIdx + 1) % layers.length;
-        renderLayerList(); renderEffectPanel(); renderLayerSettings(); break;
-      }
-      case 'v': case 'V':
-        if (!beforeModeToggled) { showBeforeMode(true); beforeModeToggled = true; }
-        else { showBeforeMode(false); beforeModeToggled = false; }
-        break;
-      case 'h': case 'H': showOutlines = !showOutlines; drawOverlay(); break;
-      default:
-        if (e.key >= '1' && e.key <= '9') {
-          const idx = parseInt(e.key) - 1;
-          if (idx < layers.length) { activeLayerIdx = idx; renderLayerList(); renderEffectPanel(); renderLayerSettings(); }
-        }
-    }
-  });
-  document.addEventListener('keyup', (e) => {
-    if (e.code === 'Space') {
-      spaceDown = false;
-      document.getElementById('canvas-area').style.cursor = '';
-    }
-  });
-}
+const ZOOM_PRESETS = [0.1, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0];
 
-function showBeforeMode(on) {
-  beforeMode = on;
-  document.getElementById('before-indicator').style.display = on ? 'block' : 'none';
-  if (origData && on) {
-    const orig = new ImageData(new Uint8ClampedArray(origData), imgW, imgH);
-    ctx.putImageData(orig, 0, 0);
-  } else if (workData && !on) {
-    ctx.putImageData(workData, 0, 0);
+document.addEventListener('keydown', e => {
+  const tag = e.target.tagName.toLowerCase();
+  const inInput = tag==='input'||tag==='textarea'||tag==='select';
+
+  // Space for panning
+  if (e.code === 'Space' && !inInput) {
+    e.preventDefault();
+    spaceDown = true;
+    document.getElementById('canvas-wrap').style.cursor = 'grab';
   }
-}
 
-function doUndo() {
-  if (undoStack.length === 0) return;
-  if (workData) redoStack.push(new Uint8ClampedArray(workData.data));
-  if (redoStack.length > UNDO_MAX) redoStack.shift();
-  const prev = undoStack.pop();
-  workData = new ImageData(new Uint8ClampedArray(prev), imgW, imgH);
-  ctx.putImageData(workData, 0, 0);
-  setStatus('Undo');
-}
+  if (inInput && e.key !== 'Escape') return;
 
-function doRedo() {
-  if (redoStack.length === 0) return;
-  if (workData) undoStack.push(new Uint8ClampedArray(workData.data));
-  const next = redoStack.pop();
-  workData = new ImageData(new Uint8ClampedArray(next), imgW, imgH);
-  ctx.putImageData(workData, 0, 0);
-  setStatus('Redo');
-}
+  // Ctrl combos
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key === 'z' || e.key === 'Z') {
+      e.preventDefault();
+      if (e.shiftKey) redoAction();
+      else undoAction();
+      return;
+    }
+    if (e.key === 's' || e.key === 'S') {
+      e.preventDefault();
+      if (e.shiftKey) showExportModal();
+      else quickSave();
+      return;
+    }
+    return;
+  }
 
-// ============================================================
-// §M  Init
-// ============================================================
-function drawOverlay() {
-  overlayCtx.clearRect(0, 0, imgW, imgH);
-  if (!showOutlines) return;
-  for (const isl of islands) {
-    if (!isl.selected) continue;
-    overlayCtx.strokeStyle = isl.color;
-    overlayCtx.lineWidth = 1;
-    for (const pi of isl.pixels) {
-      const x = pi % imgW, y = Math.floor(pi / imgW);
-      // Draw pixel border if adjacent to non-island pixel
-      for (const [dx, dy] of [[0,-1],[0,1],[-1,0],[1,0]]) {
-        const ni = (y + dy) * imgW + (x + dx);
-        if (!isl.pixels.has(ni)) {
-          overlayCtx.fillStyle = isl.color + '88';
-          overlayCtx.fillRect(x, y, 1, 1);
-          break;
+  switch(e.key) {
+    case 'z': case 'Z':
+      e.preventDefault();
+      if (e.shiftKey) redoAction(); else undoAction();
+      break;
+    case 'a': case 'A':
+      if (!inInput) { e.preventDefault(); selectAllIslands(); }
+      break;
+    case 'd': case 'D':
+      if (!inInput) { e.preventDefault(); deselectAllIslands(); }
+      break;
+    case '[':
+      e.preventDefault();
+      { const idx = ZOOM_PRESETS.indexOf(ZOOM_PRESETS.find(z=>z<=zoom));
+        const prev = ZOOM_PRESETS.filter(z=>z<zoom);
+        if (prev.length) setZoom(prev[prev.length-1]); else setZoom(zoom/1.5); }
+      break;
+    case ']':
+      e.preventDefault();
+      { const next = ZOOM_PRESETS.filter(z=>z>zoom);
+        if (next.length) setZoom(next[0]); else setZoom(zoom*1.5); }
+      break;
+    case 'f': case 'F':
+      if (!inInput) { e.preventDefault(); fitToWindow(); }
+      break;
+    case 'Tab':
+      if (!inInput) { e.preventDefault(); nextLayer(); }
+      break;
+    case 'v': case 'V':
+      if (!inInput) { e.preventDefault(); toggleBeforeAfter(); }
+      break;
+    case 'h': case 'H':
+      if (!inInput) { e.preventDefault(); toggleOverlay(); }
+      break;
+    case '1': case '2': case '3': case '4': case '5':
+    case '6': case '7': case '8': case '9':
+      if (!inInput) {
+        const idx = parseInt(e.key) - 1;
+        if (idx < layers.length) {
+          setActiveLayer(layers[idx].id);
+          e.preventDefault();
         }
       }
-    }
+      break;
   }
-}
+});
 
-function setStatus(msg) {
-  const el = document.getElementById('st-msg');
-  el.textContent = msg;
-  clearTimeout(el._t);
-  el._t = setTimeout(() => el.textContent = '', 4000);
-}
+document.addEventListener('keyup', e => {
+  if (e.code === 'Space') {
+    spaceDown = false;
+    if (!isPanning) document.getElementById('canvas-wrap').style.cursor = '';
+  }
+});
 
-function updateStatusLayers() {
-  document.getElementById('st-layers').textContent = `${layers.length} layer(s)`;
-}
+// V key hold behavior (show before while held)
+let vKeyHeld = false;
+document.addEventListener('keydown', e => {
+  if ((e.key === 'v' || e.key === 'V') && !vKeyHeld) {
+    const tag = e.target.tagName.toLowerCase();
+    if (tag==='input'||tag==='textarea'||tag==='select') return;
+    vKeyHeld = true;
+  }
+});
+document.addEventListener('keyup', e => {
+  if (e.key === 'v' || e.key === 'V') {
+    vKeyHeld = false;
+  }
+});
 
-function escHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
+// §M Init
 function init() {
-  canvas = document.getElementById('main-canvas');
-  ctx = canvas.getContext('2d');
-  overlayCanvas = document.getElementById('overlay-canvas');
-  overlayCtx = overlayCanvas.getContext('2d');
+  initCanvasInteraction();
 
-  // Slider value displays
-  [['sl-thresh','v-thresh'],['sl-minsize','v-minsize']].forEach(([sId, vId]) => {
-    const sl = document.getElementById(sId), vd = document.getElementById(vId);
-    sl.addEventListener('input', () => { vd.textContent = sl.value; });
-  });
-  document.getElementById('sl-thresh').addEventListener('change', () => {
-    detectThresh = parseInt(document.getElementById('sl-thresh').value);
-  });
-  document.getElementById('sl-minsize').addEventListener('change', () => {
-    detectMinSize = parseInt(document.getElementById('sl-minsize').value);
-  });
-  document.getElementById('sel-conn').addEventListener('change', (e) => {
-    detectConn = parseInt(e.target.value);
+  // Initialize status
+  document.getElementById('s-size').textContent = 'No image';
+  document.getElementById('s-islands-count').textContent = '—';
+  document.getElementById('s-layers-count').textContent = '0 layers';
+  document.getElementById('s-zoom').textContent = '100%';
+  document.getElementById('s-save').textContent = 'Not saved';
+
+  // Init sidebar section toggles (all open by default)
+  ['s-image','s-islands','s-layers','s-effect','s-config'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('collapsed');
   });
 
-  // Buttons
-  document.getElementById('btn-load').addEventListener('click', openImagePicker);
-  document.getElementById('btn-detect').addEventListener('click', detectIslands);
-  document.getElementById('btn-selall').addEventListener('click', () => {
-    islands.forEach(i=>i.selected=true); updateIslandList(); flattenLayers(); drawOverlay();
-  });
-  document.getElementById('btn-selnone').addEventListener('click', () => {
-    islands.forEach(i=>i.selected=false); updateIslandList(); flattenLayers(); drawOverlay();
-  });
-  document.getElementById('btn-undo').addEventListener('click', doUndo);
-  document.getElementById('btn-redo').addEventListener('click', doRedo);
-  document.getElementById('btn-reset').addEventListener('click', () => {
-    if (!origData) return;
-    pushUndo();
-    layers = []; activeLayerIdx = -1;
-    workData = new ImageData(new Uint8ClampedArray(origData), imgW, imgH);
-    ctx.putImageData(workData, 0, 0);
-    renderLayerList(); renderEffectPanel();
-    setStatus('Reset to original');
-  });
-  document.getElementById('btn-export').addEventListener('click', () => exportPNG(true));
-  document.getElementById('btn-qsave').addEventListener('click', quickSave);
-  document.getElementById('btn-save-config').addEventListener('click', saveConfig);
-  document.getElementById('btn-load-config').addEventListener('click', loadConfig);
-  document.getElementById('presets-select').addEventListener('change', (e) => {
-    if (e.target.value) { loadPreset(e.target.value); e.target.value = ''; }
-  });
+  // Shortcuts panel starts collapsed
+  const sc = document.getElementById('s-shortcuts');
+  if (sc) sc.classList.add('collapsed');
 
-  // Add layer popup
-  document.getElementById('btn-add-layer').addEventListener('click', () => {
-    const popup = document.createElement('div');
-    popup.className = 'modal-bg';
-    popup.innerHTML = `<div class="modal"><h2>Add Layer</h2>
-      <div style="display:flex;flex-direction:column;gap:6px">
-        ${EFFECT_TYPES.map(t=>`<button class="small" data-etype="${t}" style="text-align:left;padding:6px 10px">${t}</button>`).join('')}
-      </div>
-      <div class="modal-btns"><button class="btn-cancel" id="popup-cancel">Cancel</button></div>
-    </div>`;
-    document.body.appendChild(popup);
-    popup.querySelectorAll('[data-etype]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        addLayer(btn.dataset.etype);
-        popup.remove();
-      });
-    });
-    document.getElementById('popup-cancel').addEventListener('click', () => popup.remove());
-    popup.addEventListener('click', (e) => { if (e.target === popup) popup.remove(); });
-  });
+  // Overlay toggle initial state
+  document.getElementById('btn-overlay').classList.add('active');
 
-  // Layer order buttons
-  document.getElementById('btn-layer-up').addEventListener('click', () => moveLayer(activeLayerIdx, activeLayerIdx + 1));
-  document.getElementById('btn-layer-down').addEventListener('click', () => moveLayer(activeLayerIdx, activeLayerIdx - 1));
-  document.getElementById('btn-layer-dupe').addEventListener('click', () => { if (activeLayerIdx >= 0) dupeLayer(activeLayerIdx); });
+  // Prevent context menu on canvas area to allow right-click on ramp handles
+  document.getElementById('canvas-wrap').addEventListener('contextmenu', e => e.preventDefault());
 
-  // Layer settings
-  document.getElementById('sl-opacity').addEventListener('input', (e) => {
-    const layer = getActiveLayer();
-    if (layer && !layer.locked) {
-      layer.opacity = parseInt(e.target.value) / 100;
-      document.getElementById('v-opacity').textContent = e.target.value + '%';
-      flattenLayers();
-    }
-  });
-  document.getElementById('sel-blend').addEventListener('change', (e) => {
-    const layer = getActiveLayer();
-    if (layer && !layer.locked) { layer.blendMode = e.target.value; flattenLayers(); }
-  });
-  document.getElementById('chk-all-islands').addEventListener('change', (e) => {
-    const layer = getActiveLayer();
-    if (!layer) return;
-    if (e.target.checked) { layer.islandMask.clear(); }
-    else { for (const isl of islands) layer.islandMask.add(isl.id); }
-    renderIslandMaskList();
-    flattenLayers();
-  });
+  // Island params sync
+  document.getElementById('v-isl-thresh').textContent = document.getElementById('isl-thresh').value;
+  document.getElementById('v-isl-minsize').textContent = document.getElementById('isl-minsize').value;
 
-  // Zoom buttons
-  document.getElementById('btn-z025').addEventListener('click', () => setZoom(0.25));
-  document.getElementById('btn-z05').addEventListener('click', () => setZoom(0.5));
-  document.getElementById('btn-z1').addEventListener('click', () => setZoom(1));
-  document.getElementById('btn-z2').addEventListener('click', () => setZoom(2));
-  document.getElementById('btn-z4').addEventListener('click', () => setZoom(4));
-  document.getElementById('btn-zfit').addEventListener('click', fitToWindow);
-  document.getElementById('zoom-input').addEventListener('change', (e) => {
-    const v = parseFloat(e.target.value);
-    if (!isNaN(v) && v > 0) setZoom(v / 100);
-  });
+  // Initial render
+  renderLayerList();
+  renderEffectPanel();
+  renderIslandList();
 
-  setupCanvasEvents();
-  setupKeyboard();
-  applyTransform();
-  setStatus('Ready — open an image to get started');
+  console.log('HairTex v2 initialized');
 }
 
-window.addEventListener('DOMContentLoaded', init);
+init();
 </script>
 </body>
 </html>
